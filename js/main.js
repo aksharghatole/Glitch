@@ -56,7 +56,10 @@ volume.addEventListener('input', () => { Audio.setVolume(Number(volume.value)/10
 mute.addEventListener('change', () => { Audio.setMuted(mute.checked); persistAudio(); if (!Audio.muted) void Audio.unlock(); });
 document.getElementById('btn-sound').addEventListener('click', () => { Audio.setMuted(!Audio.muted); persistAudio(); if (!Audio.muted) void Audio.unlock(); });
 syncAudioControls();
-document.addEventListener('visibilitychange', () => { if (document.hidden) Audio.update(null,[],0,false,0); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) Audio.update(null, [], 0, false, 0);
+  else { last = performance.now(); scheduleFrame(); }
+});
 
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 function applyMotionPreference() {
@@ -234,12 +237,21 @@ refreshTrials();
 refreshTrialHUD();
 
 let last = performance.now();
+let frameScheduled = false;
+
+function scheduleFrame() {
+  if (frameScheduled || document.hidden) return;
+  frameScheduled = true;
+  requestAnimationFrame(now => {
+    frameScheduled = false;
+    loop(now);
+  });
+}
 
 function loop(now) {
   if (document.hidden) {
     last = now;
     Audio.update(game.car, game.cops.cops, 0, false, now / 1000);
-    requestAnimationFrame(loop);
     return;
   }
   const dt = Math.min(0.033, (now - last) / 1000);
@@ -330,7 +342,7 @@ function loop(now) {
   drawRadar(ctx, W, H);
   Glitch.draw(ctx, W, H);
 
-  requestAnimationFrame(loop);
+  scheduleFrame();
 }
 
 function drawRadar(ctx, W, H) {
@@ -378,4 +390,4 @@ function drawRadar(ctx, W, H) {
   ctx.restore();
 }
 
-requestAnimationFrame(loop);
+scheduleFrame();
