@@ -236,6 +236,12 @@ refreshTrialHUD();
 let last = performance.now();
 
 function loop(now) {
+  if (document.hidden) {
+    last = now;
+    Audio.update(game.car, game.cops.cops, 0, false, now / 1000);
+    requestAnimationFrame(loop);
+    return;
+  }
   const dt = Math.min(0.033, (now - last) / 1000);
   last = now;
 
