@@ -73,7 +73,7 @@ export class Car {
     // Acceleration
     if (ax !== 0 || ay !== 0) {
       const boost = this.nitroActive ? this.boostMultiplier : 1;
-      const grip = this.drifting ? 0.48 : 1;
+      const grip = this.drifting ? (this.driftGrip ?? 0.48) : 1;
       this.vx += ax * this.accel * boost * grip * dt;
       this.vy += ay * this.accel * boost * grip * dt;
       if (this.drifting) {
