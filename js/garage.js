@@ -50,7 +50,7 @@ export function applyVehicleConfiguration(car, save) {
     const id = equipped[category];
     if (!id || !parts(save)[category]?.includes(id)) continue;
     const modifier = PARTS[category][id].modifier;
-    if (category === 'handling') car.driftGrip = Math.min(0.8, car.driftGrip + modifier);
+    if (category === 'handling') car.driftGrip = Math.min(0.8, Number((car.driftGrip + modifier).toFixed(2)));
     if (category === 'acceleration') car.accel = Math.round(car.accel * (1 + modifier));
     if (category === 'nitro') car.nitroRegenRate = Number((car.nitroRegenRate * (1 + modifier)).toFixed(2));
   }
