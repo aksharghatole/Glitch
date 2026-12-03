@@ -34,3 +34,25 @@ export function equipPart(s,category,id) {
   if(!Array.isArray(parts(s)[category])||!parts(s)[category].includes(id))return {ok:false,reason:'not-owned'};
   s.equippedParts={...(s.equippedParts??{}),[category]:id}; return {ok:true};
 }
+
+export function applyVehicleConfiguration(car, save) {
+  const selected = save?.equippedCar;
+  const carId = CARS[selected] && cars(save).includes(selected) ? selected : 'starter';
+  const profile = CARS[carId];
+  car.accel = profile.stats.accel;
+  car.maxSpeed = profile.stats.maxSpeed;
+  car.momentum = profile.stats.momentum;
+  car.nitroRegenRate = profile.stats.nitroRegenRate;
+  car.driftGrip = 0.48;
+
+  const equipped = save?.equippedParts ?? {};
+  for (const category of Object.keys(PARTS)) {
+    const id = equipped[category];
+    if (!id || !parts(save)[category]?.includes(id)) continue;
+    const modifier = PARTS[category][id].modifier;
+    if (category === 'handling') car.driftGrip = Math.min(0.8, car.driftGrip + modifier);
+    if (category === 'acceleration') car.accel = Math.round(car.accel * (1 + modifier));
+    if (category === 'nitro') car.nitroRegenRate = Number((car.nitroRegenRate * (1 + modifier)).toFixed(2));
+  }
+  return car;
+}
