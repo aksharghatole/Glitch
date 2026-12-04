@@ -8,6 +8,7 @@ import { Input } from './input.js';
 import { Camera } from './camera.js';
 import { World } from './world.js';
 import { Car } from './car.js';
+import { applyVehicleConfiguration } from './garage.js';
 import { UI } from './ui.js';
 import { Glitch } from './glitch.js';
 import { Impact } from './impact.js';
@@ -89,6 +90,7 @@ function initWorld() {
   game.trial = null;
   const start = game.world.city.start;
   game.car = new Car(start.x, start.y);
+  applyVehicleConfiguration(game.car, Save.data);
   game.cops = new CopsManager(game.world);
   game.props = new Props(game.world);
   game.traffic = new TrafficManager(game.world);
