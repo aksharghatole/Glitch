@@ -18,6 +18,7 @@ export class Car {
     this.maxSpeed = 420;
     this.friction = 0.9;
     this.drifting = false;
+    this.visual = { kind: 'sport', color: '#1089a3', accent: '#65faff' };
 
     this.health = 100;
     this.maxHealth = 100;
@@ -165,7 +166,8 @@ export class Car {
     ctx.fill();
     ctx.translate(0,-this.z);
     ctx.rotate(this.angle);
-    drawVehicle(ctx, {kind:'sport',color:'#1089a3',accent:'#65faff',player:true,
+    const visual = this.visual ?? { kind: 'sport', color: '#1089a3', accent: '#65faff' };
+    drawVehicle(ctx, {kind:visual.kind,color:visual.color,accent:visual.accent,player:true,
       boost:this.nitroActive,reduced:Camera.reduced,phase:performance.now()/1000,
       health:this.health/this.maxHealth,night});
     ctx.restore();

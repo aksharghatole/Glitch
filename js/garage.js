@@ -1,7 +1,7 @@
 export const CARS = Object.freeze({
-  starter: Object.freeze({ name: 'Starter', price: 0, stats: Object.freeze({ accel: 900, maxSpeed: 420, momentum: 1.6, nitroRegenRate: 4 }) }),
-  nimble: Object.freeze({ name: 'Nimble', price: 1200, stats: Object.freeze({ accel: 1040, maxSpeed: 390, momentum: 1.2, nitroRegenRate: 4.2 }) }),
-  interceptor: Object.freeze({ name: 'Interceptor', price: 1800, stats: Object.freeze({ accel: 820, maxSpeed: 450, momentum: 2, nitroRegenRate: 3.5 }) }),
+  starter: Object.freeze({ name: 'Starter', price: 0, visual: Object.freeze({ kind: 'sport', color: '#1089a3', accent: '#65faff' }), stats: Object.freeze({ accel: 900, maxSpeed: 420, momentum: 1.6, nitroRegenRate: 4 }) }),
+  nimble: Object.freeze({ name: 'Nimble', price: 1200, visual: Object.freeze({ kind: 'interceptor', color: '#a94fe7', accent: '#ffcf70' }), stats: Object.freeze({ accel: 1040, maxSpeed: 390, momentum: 1.2, nitroRegenRate: 4.2 }) }),
+  interceptor: Object.freeze({ name: 'Interceptor', price: 1800, visual: Object.freeze({ kind: 'suv', color: '#b9435f', accent: '#f8ad68' }), stats: Object.freeze({ accel: 820, maxSpeed: 450, momentum: 2, nitroRegenRate: 3.5 }) }),
 });
 export const PARTS = Object.freeze({
   handling: Object.freeze({ grip: Object.freeze({ name: 'Street tires', price: 500, modifier: 0.08 }) }),
@@ -39,6 +39,7 @@ export function applyVehicleConfiguration(car, save) {
   const selected = save?.equippedCar;
   const carId = CARS[selected] && cars(save).includes(selected) ? selected : 'starter';
   const profile = CARS[carId];
+  car.visual = { ...profile.visual };
   car.accel = profile.stats.accel;
   car.maxSpeed = profile.stats.maxSpeed;
   car.momentum = profile.stats.momentum;
