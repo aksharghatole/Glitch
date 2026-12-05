@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { purchaseCar, equipCar, purchasePart, equipPart } from '../js/garage.js';
+import { purchaseCar, equipCar, purchasePart, equipPart, normalizeGarageSave } from '../js/garage.js';
 
 const save = cash => ({ cash, ownedCars: ['starter'], equippedCar: 'starter', ownedParts: {}, equippedParts: {} });
 
@@ -43,4 +43,22 @@ test('unknown garage identifiers never mutate player saves', () => {
   assert.equal(purchasePart(state, 'nitro', 'warp').reason, 'unknown-part');
   assert.equal(purchaseCar(state, 'licensed-car').reason, 'unknown-car');
   assert.deepEqual(state, before);
+});
+
+test('loading garage data removes invalid IDs and equips only owned items', () => {
+  const state = {
+    cash: 2400,
+    ownedCars: ['starter', 'nimble', 'licensed-car', 'nimble'],
+    equippedCar: 'licensed-car',
+    ownedParts: { handling: ['grip', 'magic'], nitro: ['refill'] },
+    equippedParts: { handling: 'magic', nitro: 'refill', acceleration: 'warp' },
+    raceRecords: { city: 1 },
+  };
+  const normalized = normalizeGarageSave(state);
+  assert.deepEqual(normalized.ownedCars, ['starter', 'nimble']);
+  assert.equal(normalized.equippedCar, 'starter');
+  assert.deepEqual(normalized.ownedParts, { handling: ['grip'], acceleration: [], nitro: ['refill'] });
+  assert.deepEqual(normalized.equippedParts, { nitro: 'refill' });
+  assert.equal(normalized.cash, 2400);
+  assert.deepEqual(normalized.raceRecords, { city: 1 });
 });

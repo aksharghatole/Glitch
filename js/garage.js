@@ -11,6 +11,32 @@ export const PARTS = Object.freeze({
 const cars = s => Array.isArray(s?.ownedCars) ? s.ownedCars : [];
 const parts = s => s?.ownedParts && typeof s.ownedParts === 'object' ? s.ownedParts : {};
 const balance = s => Number.isFinite(s?.cash) && s.cash >= 0 ? s.cash : 0;
+
+export function normalizeGarageSave(state) {
+  if (!state || typeof state !== 'object' || Array.isArray(state)) return state;
+  const ownedCars = [...new Set(cars(state).filter(id => Object.hasOwn(CARS, id)))];
+  if (!ownedCars.includes('starter')) ownedCars.unshift('starter');
+  state.ownedCars = ownedCars;
+  state.equippedCar = ownedCars.includes(state.equippedCar) ? state.equippedCar : 'starter';
+
+  const savedParts = parts(state);
+  const ownedParts = {};
+  const equippedParts = {};
+  for (const category of Object.keys(PARTS)) {
+    const allowed = PARTS[category];
+    const owned = Array.isArray(savedParts[category])
+      ? [...new Set(savedParts[category].filter(id => Object.hasOwn(allowed, id)))]
+      : [];
+    ownedParts[category] = owned;
+    const equipped = state.equippedParts?.[category];
+    if (owned.includes(equipped)) equippedParts[category] = equipped;
+  }
+  state.ownedParts = ownedParts;
+  state.equippedParts = equippedParts;
+  if (!Number.isFinite(state.cash) || state.cash < 0) state.cash = 0;
+  return state;
+}
+
 export function purchaseCar(s,id) {
   const car=CARS[id]; if(!s||!car)return {ok:false,reason:'unknown-car'};
   if(cars(s).includes(id))return {ok:false,reason:'already-owned'};
