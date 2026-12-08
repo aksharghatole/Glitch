@@ -286,3 +286,23 @@ body::after {
 #trial-select { max-width:85vw; background:#080b18;color:#ffe66b;border:1px solid #b5a354;padding:7px;font-family:inherit; }
 @media(max-height:500px){#overlay { gap:8px; overflow:auto; justify-content:flex-start; } }
 @media(max-width:520px){#hud{padding:0 8px;font-size:11px;letter-spacing:0;}#nitro-bar{width:80px;} }
+
+#save-status {
+  position: absolute;
+  z-index: 30;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 32px);
+  padding: 10px 14px;
+  border: 1px solid #ffb84d;
+  background: rgba(37, 27, 8, 0.94);
+  color: #ffe9a8;
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: 0.3px;
+  text-align: center;
+  box-shadow: 0 0 12px rgba(255, 184, 77, 0.35);
+  pointer-events: none;
+}
+#save-status[hidden] { display: none; }
