@@ -41,7 +41,10 @@ export const Save = {
   save() {
     try {
       localStorage.setItem(KEY, JSON.stringify(this.data));
-    } catch (e) {}
+      return true;
+    } catch (e) {
+      return false;
+    }
   },
 
   reset() {
