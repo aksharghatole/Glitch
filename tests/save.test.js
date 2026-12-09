@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Save } from '../js/save.js';
+import { updateSaveStatus, SAVE_FAILURE_MESSAGE } from '../js/save-status.js';
 
 function withLocalStorage(storage, callback) {
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
@@ -41,4 +42,17 @@ test('save reports when browser storage is unavailable', () => {
   }, () => {
     assert.equal(Save.save(), false);
   });
+});
+
+
+test('save status explains failed persistence and clears after a later save', () => {
+  const element = { hidden: true, textContent: '' };
+
+  updateSaveStatus(false, element);
+  assert.equal(element.hidden, false);
+  assert.equal(element.textContent, SAVE_FAILURE_MESSAGE);
+
+  updateSaveStatus(true, element);
+  assert.equal(element.hidden, true);
+  assert.equal(element.textContent, '');
 });

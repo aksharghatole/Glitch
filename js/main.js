@@ -1,6 +1,7 @@
 // Entry point — Phase 3.1 (cops + heat + pursuit + busted + props).
 
 import { Save } from './save.js';
+import { updateSaveStatus } from './save-status.js';
 import { TimeTrial, recordTrial } from './activities.js';
 import { ACTIVITIES, StreetRace, recordRace } from './races.js';
 import { Audio } from './audio.js';
@@ -38,6 +39,12 @@ window.addEventListener('resize', resize);
 resize();
 
 Save.load();
+const saveStatus = document.getElementById('save-status');
+function saveProgress() {
+  const saved = Save.save();
+  updateSaveStatus(saved, saveStatus);
+  return saved;
+}
 Audio.setVolume(Save.data.settings.audioVolume);
 Audio.setMuted(Save.data.settings.audioMuted);
 const volume = document.getElementById('audio-volume');
@@ -51,7 +58,7 @@ function syncAudioControls() {
 function persistAudio() {
   Save.data.settings.audioVolume = Audio.volume;
   Save.data.settings.audioMuted = Audio.muted;
-  Save.save(); syncAudioControls();
+  saveProgress(); syncAudioControls();
 }
 volume.addEventListener('input', () => { Audio.setVolume(Number(volume.value)/100); persistAudio(); });
 mute.addEventListener('change', () => { Audio.setMuted(mute.checked); persistAudio(); if (!Audio.muted) void Audio.unlock(); });
@@ -119,7 +126,7 @@ function busted(reason) {
   const lost = Math.floor(Save.data.cash * 0.2);
   Save.data.cash = Math.max(0, Save.data.cash - lost);
   Save.data.heatRecord = Math.max(Save.data.heatRecord, Math.floor(Heat.stars));
-  Save.save();
+  saveProgress();
 
   const el = document.getElementById('busted-screen');
   if (el) {
@@ -177,7 +184,7 @@ function finishTrial() {
   Input.clear();
   const race = t.route.mode === 'race';
   const earned = race ? recordRace(Save.data,t.route,t.result) : recordTrial(Save.data,t.route,t.result);
-  if (earned) Save.save();
+  if (earned) saveProgress();
   document.getElementById('trial-title').textContent = earned ? (race ? 'RACE COMPLETE · P'+earned.position+'/4' : 'TRIAL COMPLETE') : (race ? 'RACE FAILED' : 'TRIAL FAILED');
   document.getElementById('trial-summary').textContent = earned ?
     t.elapsed.toFixed(2) + 's · +$' + earned.reward + (earned.personalBest ? ' · NEW BEST' : '') : t.result.reason;
