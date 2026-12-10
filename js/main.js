@@ -10,6 +10,7 @@ import { Camera } from './camera.js';
 import { World } from './world.js';
 import { Car } from './car.js';
 import { applyVehicleConfiguration } from './garage.js';
+import { initGarage } from './garage-ui.js';
 import { UI } from './ui.js';
 import { Glitch } from './glitch.js';
 import { Impact } from './impact.js';
@@ -236,6 +237,7 @@ UI.init({
   onCloseSettings: () => UI.hideSettings(),
   onSetCtrlMode: (mode) => Input.setMode(mode),
 });
+initGarage({ Save, UI, Input, saveProgress });
 
 document.getElementById('btn-busted-restart')?.addEventListener('click', respawn);
 
