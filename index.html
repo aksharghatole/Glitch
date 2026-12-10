@@ -41,8 +41,25 @@
     <button id="btn-start">FREE ROAM</button>
     <label class="trial-label">Activity <select id="trial-select" aria-label="Choose activity"></select></label>
     <button id="btn-trial">START ACTIVITY</button>
+    <button id="btn-garage">GARAGE</button>
     <button id="btn-settings">SETTINGS</button>
+    <button id="btn-garage">GARAGE</button>
   </div>
+
+  <section id="garage-panel" hidden aria-labelledby="garage-title">
+    <h2 id="garage-title">GARAGE</h2><p id="garage-cash"></p>
+    <div id="garage-cars"></div><div id="garage-parts"></div>
+    <button id="btn-close-garage">BACK TO MENU</button>
+  </section>
+
+  <section id="garage-panel" hidden aria-labelledby="garage-title">
+    <h2 id="garage-title">GARAGE</h2>
+    <p id="garage-cash" aria-live="polite"></p>
+    <div id="garage-cars"></div>
+    <h3>UPGRADES</h3>
+    <div id="garage-parts"></div>
+    <button id="btn-close-garage">BACK TO MENU</button>
+  </section>
 
   <div id="settings-panel" class="hidden">
     <h2>SETTINGS</h2>
