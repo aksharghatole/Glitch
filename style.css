@@ -306,3 +306,11 @@ body::after {
   pointer-events: none;
 }
 #save-status[hidden] { display: none; }
+
+#garage-panel { position:absolute; inset:5vh 5vw; z-index:25; overflow:auto; padding:24px; color:#eaf7ff; background:#050a12f5; border:1px solid #27e8ff; box-shadow:0 0 32px #00eaff55; }
+#garage-panel[hidden] { display:none; }
+#garage-panel h2 { color:#27e8ff; }
+#garage-cars,#garage-parts { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin:16px 0; }
+.garage-card { border:1px solid #34465a; background:#101a27; padding:14px; }
+.garage-card button { margin:4px; }
+.garage-card p { color:#b5c6d8; font-size:13px; }
