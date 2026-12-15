@@ -38,32 +38,32 @@ export function normalizeGarageSave(state) {
 }
 
 export function purchaseCar(s,id) {
-  const car=CARS[id]; if(!s||!car)return {ok:false,reason:'unknown-car'};
+  const car=Object.hasOwn(CARS,id)?CARS[id]:null; if(!s||!car)return {ok:false,reason:'unknown-car'};
   if(cars(s).includes(id))return {ok:false,reason:'already-owned'};
   if(balance(s)<car.price)return {ok:false,reason:'insufficient-cash'};
   s.cash=balance(s)-car.price; s.ownedCars=[...cars(s),id]; return {ok:true,balance:s.cash};
 }
 export function equipCar(s,id) {
-  if(!s||!CARS[id])return {ok:false,reason:'unknown-car'};
+  if(!s||!Object.hasOwn(CARS,id))return {ok:false,reason:'unknown-car'};
   if(!cars(s).includes(id))return {ok:false,reason:'not-owned'};
   s.equippedCar=id; return {ok:true};
 }
 export function purchasePart(s,category,id) {
-  const part=PARTS[category]?.[id]; if(!s||!part)return {ok:false,reason:'unknown-part'};
+  const part=Object.hasOwn(PARTS,category)&&Object.hasOwn(PARTS[category],id)?PARTS[category][id]:null; if(!s||!part)return {ok:false,reason:'unknown-part'};
   const current=parts(s), owned=Array.isArray(current[category])?current[category]:[];
   if(owned.includes(id))return {ok:false,reason:'already-owned'};
   if(balance(s)<part.price)return {ok:false,reason:'insufficient-cash'};
   s.cash=balance(s)-part.price; s.ownedParts={...current,[category]:[...owned,id]}; return {ok:true,balance:s.cash};
 }
 export function equipPart(s,category,id) {
-  if(!s||!PARTS[category]?.[id])return {ok:false,reason:'unknown-part'};
+  if(!s||!Object.hasOwn(PARTS,category)||!Object.hasOwn(PARTS[category],id))return {ok:false,reason:'unknown-part'};
   if(!Array.isArray(parts(s)[category])||!parts(s)[category].includes(id))return {ok:false,reason:'not-owned'};
   s.equippedParts={...(s.equippedParts??{}),[category]:id}; return {ok:true};
 }
 
 export function applyVehicleConfiguration(car, save) {
   const selected = save?.equippedCar;
-  const carId = CARS[selected] && cars(save).includes(selected) ? selected : 'starter';
+  const carId = Object.hasOwn(CARS,selected) && cars(save).includes(selected) ? selected : 'starter';
   const profile = CARS[carId];
   car.visual = { ...profile.visual };
   car.accel = profile.stats.accel;
@@ -75,7 +75,7 @@ export function applyVehicleConfiguration(car, save) {
   const equipped = save?.equippedParts ?? {};
   for (const category of Object.keys(PARTS)) {
     const id = equipped[category];
-    if (!id || !parts(save)[category]?.includes(id)) continue;
+    if (!id || !Object.hasOwn(PARTS[category],id) || !Array.isArray(parts(save)[category]) || !parts(save)[category].includes(id)) continue;
     const modifier = PARTS[category][id].modifier;
     if (category === 'handling') car.driftGrip = Math.min(0.8, Number((car.driftGrip + modifier).toFixed(2)));
     if (category === 'acceleration') car.accel = Math.round(car.accel * (1 + modifier));
