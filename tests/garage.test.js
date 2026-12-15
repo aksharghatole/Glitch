@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { purchaseCar, equipCar, purchasePart, equipPart, normalizeGarageSave } from '../js/garage.js';
+import { purchaseCar, equipCar, purchasePart, equipPart, normalizeGarageSave, applyVehicleConfiguration } from '../js/garage.js';
 
 const save = cash => ({ cash, ownedCars: ['starter'], equippedCar: 'starter', ownedParts: {}, equippedParts: {} });
 
@@ -61,4 +61,27 @@ test('loading garage data removes invalid IDs and equips only owned items', () =
   assert.deepEqual(normalized.equippedParts, { nitro: 'refill' });
   assert.equal(normalized.cash, 2400);
   assert.deepEqual(normalized.raceRecords, { city: 1 });
+});
+
+
+test('inherited catalog keys cannot be purchased or equipped', () => {
+  const state = save(5000);
+  const before = structuredClone(state);
+  for (const id of ['constructor', 'toString', '__proto__']) {
+    assert.equal(purchaseCar(state, id).reason, 'unknown-car');
+    assert.equal(equipCar(state, id).reason, 'unknown-car');
+    assert.equal(purchasePart(state, id, 'grip').reason, 'unknown-part');
+    assert.equal(purchasePart(state, 'handling', id).reason, 'unknown-part');
+    assert.equal(equipPart(state, 'handling', id).reason, 'unknown-part');
+  }
+  assert.deepEqual(state, before);
+});
+
+test('invalid equipped parts cannot corrupt driving stats', () => {
+  const state = save(5000);
+  state.ownedParts = { handling: ['constructor'], acceleration: 'launch' };
+  state.equippedParts = { handling: 'constructor', acceleration: 'launch' };
+  const car = applyVehicleConfiguration({}, state);
+  assert.equal(car.driftGrip, 0.48);
+  assert.equal(car.accel, 900);
 });
