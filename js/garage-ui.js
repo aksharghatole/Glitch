@@ -10,9 +10,9 @@ export function initGarage({ Save, UI, Input, saveProgress }) {
   status.setAttribute('aria-live', 'polite');
   panel.insertBefore(status, document.getElementById('btn-close-garage'));
 
-  function render() {
+  function render(message = '') {
     cash.textContent = 'Cash: $' + Math.floor(Save.data.cash || 0);
-    status.textContent = '';
+    status.textContent = message;
     cars.replaceChildren();
     for (const [id, profile] of Object.entries(CARS)) {
       const card = document.createElement('article');
@@ -31,7 +31,7 @@ export function initGarage({ Save, UI, Input, saveProgress }) {
         if (!result.ok) { status.textContent = result.reason === 'insufficient-cash' ? 'Not enough cash for that vehicle.' : 'That vehicle is unavailable.'; return; }
         if (!owned) equipCar(Save.data, id);
         saveProgress();
-        render();
+        render(profile.name + (owned ? ' equipped.' : ' purchased and equipped.'));
       });
       card.append(title, stats, button);
       cars.append(card);
@@ -56,7 +56,7 @@ export function initGarage({ Save, UI, Input, saveProgress }) {
           if (!result.ok) { status.textContent = result.reason === 'insufficient-cash' ? 'Not enough cash for that upgrade.' : 'That upgrade is unavailable.'; return; }
           if (!owned) equipPart(Save.data, category, id);
           saveProgress();
-          render();
+          render(part.name + (owned ? ' equipped.' : ' purchased and equipped.'));
         });
         card.append(title, detail, button);
         parts.append(card);
