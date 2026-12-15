@@ -18,10 +18,10 @@ Open [http://localhost:8000](http://localhost:8000). The game can also be deploy
 - **Nitro:** hold Shift or press the Nitro touch button
 - **Drift:** Space or the Drift touch button
 - **Mouse:** steer when the WASD + Mouse control mode is selected
-- **Activities:** choose a time trial or street race from the start screen
+- **Garage:** buy and equip vehicles or one-time upgrades between runs from the start screen
 - **Settings:** select a control mode, adjust sound volume, or mute audio
 
-The HUD tracks speed, heat, cash, and nitro. Time trials require passing checkpoints in order; completed trials award cash and save a personal best. Police pursuit escalates with heat, while collisions and drifting are handled by the driving simulation.
+The garage lists vehicle acceleration, top speed, momentum, and nitro recovery before purchase; owned upgrades show their one-time price and modifier. Equipped loadouts apply when a new run starts. The HUD tracks speed, heat, cash, and nitro. Time trials require passing checkpoints in order; completed trials award cash and save a personal best. Police pursuit escalates with heat, while collisions and drifting are handled by the driving simulation.
 
 ## Tests
 
