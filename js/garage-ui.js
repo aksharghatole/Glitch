@@ -51,102 +51,16 @@ export function initGarage({ Save, UI, Input, saveProgress }) {
         const owned = Save.data.ownedParts[category]?.includes(id) ?? false;
         const equipped = Save.data.equippedParts[category] === id;
         const button = document.createElement('button');
-        button.textContent = equipped ? 'UNEQUIP' : owned ? 'EQUIP' : 'BUY & EQUIP · .toLocaleString('en-US');
+        button.textContent = equipped ? 'UNEQUIP' : owned ? 'EQUIP' : 'BUY & EQUIP · $' + part.price.toLocaleString('en-US');
         const shortfall = Math.max(0, Math.ceil(part.price - (Save.data.cash || 0)));
         button.disabled = !owned && shortfall > 0;
-        if (!owned && shortfall > 0) button.textContent = 'NEED ('click', () => {
+        if (!owned && shortfall > 0) button.textContent = 'NEED $' + shortfall.toLocaleString('en-US') + ' MORE';
+        button.addEventListener('click', () => {
           const result = equipped ? unequipPart(Save.data, category) : owned ? equipPart(Save.data, category, id) : purchasePart(Save.data, category, id);
           if (!result.ok) { status.textContent = result.reason === 'insufficient-cash' ? 'Not enough cash for that upgrade.' : 'That upgrade is unavailable.'; return; }
           if (!owned) equipPart(Save.data, category, id);
           saveProgress();
           render(part.name + (equipped ? ' unequipped.' : owned ? ' equipped.' : ' purchased and equipped.'));
-        });
-        card.append(title, detail, button);
-        parts.append(card);
-      }
-    }
-  }
-
-  document.getElementById('btn-garage').addEventListener('click', () => {
-    Input.clear();
-    render();
-    UI.hideSettings();
-    UI.hideOverlay();
-    panel.hidden = false;
-  });
-  document.getElementById('btn-close-garage').addEventListener('click', () => {
-    panel.hidden = true;
-    status.textContent = '';
-    UI.showOverlay();
-  });
-}
- + part.price.toLocaleString('en-US');
-        const shortfall = Math.max(0, Math.ceil(part.price - (Save.data.cash || 0)));
-      button.disabled = equipped || (!owned && shortfall > 0);
-      if (!owned && shortfall > 0) button.textContent = 'NEED $' + shortfall.toLocaleString('en-US') + ' MORE';
-        button.addEventListener('click', () => {
-          const result = owned ? equipPart(Save.data, category, id) : purchasePart(Save.data, category, id);
-          if (!result.ok) { status.textContent = result.reason === 'insufficient-cash' ? 'Not enough cash for that upgrade.' : 'That upgrade is unavailable.'; return; }
-          if (!owned) equipPart(Save.data, category, id);
-          saveProgress();
-          render(part.name + (owned ? ' equipped.' : ' purchased and equipped.'));
-        });
-        card.append(title, detail, button);
-        parts.append(card);
-      }
-    }
-  }
-
-  document.getElementById('btn-garage').addEventListener('click', () => {
-    Input.clear();
-    render();
-    UI.hideSettings();
-    UI.hideOverlay();
-    panel.hidden = false;
-  });
-  document.getElementById('btn-close-garage').addEventListener('click', () => {
-    panel.hidden = true;
-    status.textContent = '';
-    UI.showOverlay();
-  });
-}
- + shortfall.toLocaleString('en-US') + ' MORE';
-        button.addEventListener('click', () => {
-          const result = owned ? equipPart(Save.data, category, id) : purchasePart(Save.data, category, id);
-          if (!result.ok) { status.textContent = result.reason === 'insufficient-cash' ? 'Not enough cash for that upgrade.' : 'That upgrade is unavailable.'; return; }
-          if (!owned) equipPart(Save.data, category, id);
-          saveProgress();
-          render(part.name + (owned ? ' equipped.' : ' purchased and equipped.'));
-        });
-        card.append(title, detail, button);
-        parts.append(card);
-      }
-    }
-  }
-
-  document.getElementById('btn-garage').addEventListener('click', () => {
-    Input.clear();
-    render();
-    UI.hideSettings();
-    UI.hideOverlay();
-    panel.hidden = false;
-  });
-  document.getElementById('btn-close-garage').addEventListener('click', () => {
-    panel.hidden = true;
-    status.textContent = '';
-    UI.showOverlay();
-  });
-}
- + part.price.toLocaleString('en-US');
-        const shortfall = Math.max(0, Math.ceil(part.price - (Save.data.cash || 0)));
-      button.disabled = equipped || (!owned && shortfall > 0);
-      if (!owned && shortfall > 0) button.textContent = 'NEED $' + shortfall.toLocaleString('en-US') + ' MORE';
-        button.addEventListener('click', () => {
-          const result = owned ? equipPart(Save.data, category, id) : purchasePart(Save.data, category, id);
-          if (!result.ok) { status.textContent = result.reason === 'insufficient-cash' ? 'Not enough cash for that upgrade.' : 'That upgrade is unavailable.'; return; }
-          if (!owned) equipPart(Save.data, category, id);
-          saveProgress();
-          render(part.name + (owned ? ' equipped.' : ' purchased and equipped.'));
         });
         card.append(title, detail, button);
         parts.append(card);
