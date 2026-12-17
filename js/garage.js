@@ -61,6 +61,14 @@ export function equipPart(s,category,id) {
   s.equippedParts={...(s.equippedParts??{}),[category]:id}; return {ok:true};
 }
 
+export function unequipPart(s,category) {
+  if(!s||!Object.hasOwn(PARTS,category))return {ok:false,reason:'unknown-part'};
+  const equipped={...(s.equippedParts??{})};
+  delete equipped[category];
+  s.equippedParts=equipped;
+  return {ok:true};
+}
+
 export function applyVehicleConfiguration(car, save) {
   const selected = save?.equippedCar;
   const carId = Object.hasOwn(CARS,selected) && cars(save).includes(selected) ? selected : 'starter';

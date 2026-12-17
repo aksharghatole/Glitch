@@ -1,4 +1,4 @@
-import { CARS, PARTS, purchaseCar, equipCar, purchasePart, equipPart } from './garage.js';
+import { CARS, PARTS, purchaseCar, equipCar, purchasePart, equipPart, unequipPart } from './garage.js';
 
 export function initGarage({ Save, UI, Input, saveProgress }) {
   const panel = document.getElementById('garage-panel');
@@ -51,16 +51,16 @@ export function initGarage({ Save, UI, Input, saveProgress }) {
         const owned = Save.data.ownedParts[category]?.includes(id) ?? false;
         const equipped = Save.data.equippedParts[category] === id;
         const button = document.createElement('button');
-        button.textContent = equipped ? 'EQUIPPED' : owned ? 'EQUIP' : 'BUY & EQUIP · $' + part.price.toLocaleString('en-US');
+        button.textContent = equipped ? 'UNEQUIP' : owned ? 'EQUIP' : 'BUY & EQUIP · $' + part.price.toLocaleString('en-US');
         const shortfall = Math.max(0, Math.ceil(part.price - (Save.data.cash || 0)));
-      button.disabled = equipped || (!owned && shortfall > 0);
-      if (!owned && shortfall > 0) button.textContent = 'NEED $' + shortfall.toLocaleString('en-US') + ' MORE';
+        button.disabled = !owned && shortfall > 0;
+        if (!owned && shortfall > 0) button.textContent = 'NEED $' + shortfall.toLocaleString('en-US') + ' MORE';
         button.addEventListener('click', () => {
-          const result = owned ? equipPart(Save.data, category, id) : purchasePart(Save.data, category, id);
+          const result = equipped ? unequipPart(Save.data, category) : owned ? equipPart(Save.data, category, id) : purchasePart(Save.data, category, id);
           if (!result.ok) { status.textContent = result.reason === 'insufficient-cash' ? 'Not enough cash for that upgrade.' : 'That upgrade is unavailable.'; return; }
           if (!owned) equipPart(Save.data, category, id);
           saveProgress();
-          render(part.name + (owned ? ' equipped.' : ' purchased and equipped.'));
+          render(part.name + (equipped ? ' unequipped.' : owned ? ' equipped.' : ' purchased and equipped.'));
         });
         card.append(title, detail, button);
         parts.append(card);
