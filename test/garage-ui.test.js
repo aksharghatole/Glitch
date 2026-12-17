@@ -27,5 +27,17 @@ test('garage shows shortfalls and refreshes affordability after purchase',()=>{
     assert.equal(button('garage-parts',0).disabled,true);
     assert.equal(button('garage-parts',0).textContent,'NEED $500 MORE');
     assert.equal(button('garage-cars',0).disabled,false);
+    Save.data.cash=500;
+    ids['btn-garage'].listeners.click();
+    button('garage-parts',0).listeners.click();
+    assert.equal(Save.data.cash,0);
+    assert.equal(button('garage-parts',0).textContent,'UNEQUIP');
+    button('garage-parts',0).listeners.click();
+    assert.equal(Save.data.equippedParts.handling,undefined);
+    assert.deepEqual(Save.data.ownedParts.handling,['grip']);
+    assert.equal(button('garage-parts',0).textContent,'EQUIP');
+    button('garage-parts',0).listeners.click();
+    assert.equal(Save.data.equippedParts.handling,'grip');
+    assert.equal(Save.data.cash,0);
   }finally{globalThis.document=original;}
 });
