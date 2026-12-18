@@ -49,6 +49,6 @@ export const Save = {
 
   reset() {
     this.data = structuredClone(DEFAULT);
-    this.save();
+    return this.save();
   },
 };
