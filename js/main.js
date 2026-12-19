@@ -181,6 +181,7 @@ function refreshTrialHUD() {
 }
 function finishTrial() {
   const t = game.trial;
+  if (!game.running || !t?.result) return;
   game.running = false;
   Input.clear();
   const race = t.route.mode === 'race';
