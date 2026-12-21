@@ -1,4 +1,5 @@
 // Arcade route-following rivals. They run on the same checkpoint course.
+import { captureVehicleBuild } from './garage.js';
 import { TRIALS, TimeTrial } from './activities.js';
 import { drawVehicle } from './vehicle-art.js';
 export const DIFFICULTIES = {
@@ -98,7 +99,12 @@ export function recordRace(save,route,result){
   save.raceRecords=records;
   const old=records[route.id];
   const personalBest=!old||result.position<old.position||(result.position===old.position&&result.elapsed<old.elapsed);
-  if(personalBest)records[route.id]={position:result.position,elapsed:result.elapsed};
+  if(personalBest){
+    records[route.id]={position:result.position,elapsed:result.elapsed};
+    const builds=save.raceBuilds&&typeof save.raceBuilds==='object'&&!Array.isArray(save.raceBuilds)?save.raceBuilds:{};
+    save.raceBuilds=builds;
+    builds[route.id]=captureVehicleBuild(save);
+  }
   const reward=racePayout(route,result.position);
   save.cash=(Number.isFinite(save.cash)?Math.max(0,save.cash):0)+reward;
   return {personalBest,reward,position:result.position};

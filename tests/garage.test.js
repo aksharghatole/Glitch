@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { purchaseCar, equipCar, purchasePart, equipPart, normalizeGarageSave, applyVehicleConfiguration } from '../js/garage.js';
+import { purchaseCar, equipCar, purchasePart, equipPart, normalizeGarageSave, applyVehicleConfiguration, captureVehicleBuild } from '../js/garage.js';
 
 const save = cash => ({ cash, ownedCars: ['starter'], equippedCar: 'starter', ownedParts: {}, equippedParts: {} });
 
@@ -84,4 +84,16 @@ test('invalid equipped parts cannot corrupt driving stats', () => {
   const car = applyVehicleConfiguration({}, state);
   assert.equal(car.driftGrip, 0.48);
   assert.equal(car.accel, 900);
+});
+
+
+test('vehicle build snapshots include only owned, known equipment', () => {
+  const state = save(5000);
+  state.ownedCars.push('nimble');
+  state.equippedCar = 'nimble';
+  state.ownedParts = { handling: ['grip'], acceleration: ['launch'] };
+  state.equippedParts = { handling: 'grip', acceleration: 'constructor', nitro: 'refill' };
+  assert.deepEqual(captureVehicleBuild(state), { car: 'nimble', parts: { handling: 'grip' } });
+  state.equippedCar = 'unknown';
+  assert.deepEqual(captureVehicleBuild(state), { car: 'starter', parts: { handling: 'grip' } });
 });
