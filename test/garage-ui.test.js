@@ -41,3 +41,22 @@ test('garage shows shortfalls and refreshes affordability after purchase',()=>{
     assert.equal(Save.data.cash,0);
   }finally{globalThis.document=original;}
 });
+
+
+test('garage warns when a purchase cannot be persisted',()=>{
+  const original=globalThis.document;
+  const element=()=>({children:[],listeners:{},textContent:'',disabled:false,
+    setAttribute(){},insertBefore(child){this.status=child;},replaceChildren(){this.children=[];},
+    append(...items){this.children.push(...items);},
+    addEventListener(name,fn){this.listeners[name]=fn;}});
+  const ids=Object.fromEntries(['garage-panel','garage-cash','garage-cars','garage-parts','btn-close-garage','btn-garage'].map(id=>[id,element()]));
+  globalThis.document={getElementById:id=>ids[id],createElement:element};
+  try{
+    const Save={data:normalizeGarageSave({cash:1200})};
+    initGarage({Save,UI:{hideSettings(){},hideOverlay(){},showOverlay(){}},Input:{clear(){}},saveProgress(){return false;}});
+    ids['btn-garage'].listeners.click();
+    ids['garage-cars'].children[1].children[2].listeners.click();
+    assert.equal(Save.data.equippedCar,'nimble');
+    assert.match(ids['garage-panel'].status.textContent,/only active for this session; storage is unavailable/);
+  }finally{globalThis.document=original;}
+});
