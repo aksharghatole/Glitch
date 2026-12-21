@@ -32,8 +32,9 @@ export function initGarage({ Save, UI, Input, saveProgress }) {
         const result = owned ? equipCar(Save.data, id) : purchaseCar(Save.data, id);
         if (!result.ok) { status.textContent = result.reason === 'insufficient-cash' ? 'Not enough cash for that vehicle.' : 'That vehicle is unavailable.'; return; }
         if (!owned) equipCar(Save.data, id);
-        saveProgress();
-        render(profile.name + (owned ? ' equipped.' : ' purchased and equipped.'));
+        const saved = saveProgress();
+        const action = profile.name + (owned ? ' equipped.' : ' purchased and equipped.');
+        render(saved ? action : action + ' This change is only active for this session; storage is unavailable.');
       });
       card.append(title, stats, button);
       cars.append(card);
@@ -59,8 +60,9 @@ export function initGarage({ Save, UI, Input, saveProgress }) {
           const result = equipped ? unequipPart(Save.data, category) : owned ? equipPart(Save.data, category, id) : purchasePart(Save.data, category, id);
           if (!result.ok) { status.textContent = result.reason === 'insufficient-cash' ? 'Not enough cash for that upgrade.' : 'That upgrade is unavailable.'; return; }
           if (!owned) equipPart(Save.data, category, id);
-          saveProgress();
-          render(part.name + (equipped ? ' unequipped.' : owned ? ' equipped.' : ' purchased and equipped.'));
+          const saved = saveProgress();
+          const action = part.name + (equipped ? ' unequipped.' : owned ? ' equipped.' : ' purchased and equipped.');
+          render(saved ? action : action + ' This change is only active for this session; storage is unavailable.');
         });
         card.append(title, detail, button);
         parts.append(card);
