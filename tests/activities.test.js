@@ -38,3 +38,17 @@ test('retry starts with a clean countdown and progress',()=>{
   const a=new TimeTrial(TRIALS[0]);a.update(3,{});a.update(1,a.route.points[1]);a.fail('ABANDONED');
   const b=new TimeTrial(a.route);assert.equal(b.index,1);assert.equal(b.countdown,3);assert.equal(b.result,null);
 });
+
+
+test('trial personal-best build metadata follows the best run without rewriting legacy records', () => {
+  const route = TRIALS[0];
+  const state = { cash: 0, trialRecords: { [route.id]: 40 }, ownedCars: ['starter', 'nimble'], equippedCar: 'nimble', ownedParts: { handling: ['grip'] }, equippedParts: { handling: 'grip' } };
+  recordTrial(state, route, { success: true, elapsed: 45 });
+  assert.equal(state.trialRecords[route.id], 40);
+  assert.equal(state.trialBuilds, undefined);
+  recordTrial(state, route, { success: true, elapsed: 35 });
+  assert.deepEqual(state.trialBuilds[route.id], { car: 'nimble', parts: { handling: 'grip' } });
+  state.equippedCar = 'starter';
+  recordTrial(state, route, { success: true, elapsed: 38 });
+  assert.deepEqual(state.trialBuilds[route.id], { car: 'nimble', parts: { handling: 'grip' } });
+});
