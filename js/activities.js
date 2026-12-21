@@ -1,4 +1,5 @@
-// Time trials follow the actual road grid; ordered checkpoints only.\nimport { captureVehicleBuild } from './garage.js';
+// Time trials follow the actual road grid; ordered checkpoints only.
+import { captureVehicleBuild } from './garage.js';
 const point=(x,y)=>({x,y});
 export const TRIALS = [
   {id:'neon-loop',city:'neon_district',name:'Neon Loop',limit:38,reward:500,
@@ -54,7 +55,12 @@ export function recordTrial(save,route,result) {
   save.trialRecords=records;
   const previous=records[route.id];
   const personalBest=!Number.isFinite(previous)||result.elapsed<previous;
-  if(personalBest) {\n    records[route.id]=result.elapsed;\n    const builds = save.trialBuilds && typeof save.trialBuilds === 'object' && !Array.isArray(save.trialBuilds) ? save.trialBuilds : {};\n    save.trialBuilds = builds;\n    builds[route.id] = captureVehicleBuild(save);\n  }
+  if(personalBest) {
+    records[route.id]=result.elapsed;
+    const builds = save.trialBuilds && typeof save.trialBuilds === 'object' && !Array.isArray(save.trialBuilds) ? save.trialBuilds : {};
+    save.trialBuilds = builds;
+    builds[route.id] = captureVehicleBuild(save);
+  }
   save.cash=(Number.isFinite(save.cash)?Math.max(0,save.cash):0)+route.reward;
   return {personalBest,best:records[route.id],reward:route.reward};
 }
