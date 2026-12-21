@@ -3,6 +3,7 @@
 import { Save } from './save.js';
 import { updateSaveStatus } from './save-status.js';
 import { TimeTrial, recordTrial } from './activities.js';
+import { activitySummary } from './activity-results.js';
 import { ACTIVITIES, StreetRace, recordRace } from './races.js';
 import { Audio } from './audio.js';
 import { Input } from './input.js';
@@ -185,11 +186,11 @@ function finishTrial() {
   game.running = false;
   Input.clear();
   const race = t.route.mode === 'race';
+  const previous = race ? Save.data.raceRecords?.[t.route.id] : Save.data.trialRecords?.[t.route.id];
   const earned = race ? recordRace(Save.data,t.route,t.result) : recordTrial(Save.data,t.route,t.result);
   if (earned) saveProgress();
   document.getElementById('trial-title').textContent = earned ? (race ? 'RACE COMPLETE · P'+earned.position+'/4' : 'TRIAL COMPLETE') : (race ? 'RACE FAILED' : 'TRIAL FAILED');
-  document.getElementById('trial-summary').textContent = earned ?
-    t.elapsed.toFixed(2) + 's · +$' + earned.reward + (earned.personalBest ? ' · NEW BEST' : '') : t.result.reason;
+  document.getElementById('trial-summary').textContent = activitySummary(t.result, earned, previous, race);
   trialResult.hidden = false;
   refreshTrialHUD();
 }
