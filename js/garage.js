@@ -92,3 +92,21 @@ export function applyVehicleConfiguration(car, save) {
   }
   return car;
 }
+
+
+// Stable, validated loadout metadata for personal-best records. Legacy saves remain valid.
+export function captureVehicleBuild(save) {
+  const ownedCars = cars(save);
+  const selected = save?.equippedCar;
+  const car = validId(selected) && Object.hasOwn(CARS, selected) && ownedCars.includes(selected)
+    ? selected : 'starter';
+  const equipped = save?.equippedParts ?? {};
+  const owned = parts(save);
+  const installed = {};
+  for (const category of Object.keys(PARTS)) {
+    const id = equipped[category];
+    if (validId(id) && Object.hasOwn(PARTS[category], id) &&
+        Array.isArray(owned[category]) && owned[category].includes(id)) installed[category] = id;
+  }
+  return { car, parts: installed };
+}
