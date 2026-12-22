@@ -39,7 +39,6 @@ test('retry starts with a clean countdown and progress',()=>{
   const b=new TimeTrial(a.route);assert.equal(b.index,1);assert.equal(b.countdown,3);assert.equal(b.result,null);
 });
 
-
 test('trial personal-best build metadata follows the best run without rewriting legacy records', () => {
   const route = TRIALS[0];
   const state = { cash: 0, trialRecords: { [route.id]: 40 }, ownedCars: ['starter', 'nimble'], equippedCar: 'nimble', ownedParts: { handling: ['grip'] }, equippedParts: { handling: 'grip' } };
@@ -51,4 +50,16 @@ test('trial personal-best build metadata follows the best run without rewriting 
   state.equippedCar = 'starter';
   recordTrial(state, route, { success: true, elapsed: 38 });
   assert.deepEqual(state.trialBuilds[route.id], { car: 'nimble', parts: { handling: 'grip' } });
+});
+
+test('a completed trial result can award its reward only once', () => {
+  const route = TRIALS[0];
+  const state = { cash: 25 };
+  const result = { success: true, elapsed: 29.5 };
+  const first = recordTrial(state, route, result);
+  const repeated = recordTrial(state, route, result);
+  assert.equal(first.reward, route.reward);
+  assert.equal(repeated, null);
+  assert.equal(state.cash, 25 + route.reward);
+  assert.equal(state.trialRecords[route.id], 29.5);
 });
