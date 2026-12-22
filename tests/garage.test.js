@@ -97,3 +97,53 @@ test('vehicle build snapshots include only owned, known equipment', () => {
   state.equippedCar = 'unknown';
   assert.deepEqual(captureVehicleBuild(state), { car: 'starter', parts: { handling: 'grip' } });
 });
+
+
+test('equipped vehicle and all owned upgrades produce the configured driving stats', () => {
+  const state = save(5000);
+  state.ownedCars.push('nimble');
+  state.equippedCar = 'nimble';
+  state.ownedParts = { handling: ['grip'], acceleration: ['launch'], nitro: ['refill'] };
+  state.equippedParts = { handling: 'grip', acceleration: 'launch', nitro: 'refill' };
+
+  const car = applyVehicleConfiguration({}, state);
+  assert.equal(car.visual.kind, 'interceptor');
+  assert.equal(car.accel, 1123);
+  assert.equal(car.maxSpeed, 390);
+  assert.equal(car.momentum, 1.2);
+  assert.equal(car.driftGrip, 0.56);
+  assert.equal(car.nitroRegenRate, 4.62);
+});
+
+test('vehicle profiles preserve distinct handling tradeoffs and starter remains viable', () => {
+  const starter = applyVehicleConfiguration({}, save(0));
+  const nimbleState = save(5000);
+  nimbleState.ownedCars.push('nimble');
+  nimbleState.equippedCar = 'nimble';
+  const nimble = applyVehicleConfiguration({}, nimbleState);
+  const interceptorState = save(5000);
+  interceptorState.ownedCars.push('interceptor');
+  interceptorState.equippedCar = 'interceptor';
+  const interceptor = applyVehicleConfiguration({}, interceptorState);
+
+  assert.equal(starter.accel, 900);
+  assert.equal(starter.maxSpeed, 420);
+  assert.ok(nimble.accel > starter.accel);
+  assert.ok(nimble.maxSpeed < starter.maxSpeed);
+  assert.ok(interceptor.maxSpeed > starter.maxSpeed);
+  assert.ok(interceptor.accel < starter.accel);
+  assert.ok(interceptor.momentum > starter.momentum);
+});
+
+test('valid but unowned saved equipment is ignored when configuring a run', () => {
+  const state = save(5000);
+  state.equippedCar = 'nimble';
+  state.equippedParts = { handling: 'grip', acceleration: 'launch', nitro: 'refill' };
+  const car = applyVehicleConfiguration({}, state);
+
+  assert.equal(car.visual.kind, 'sport');
+  assert.equal(car.accel, 900);
+  assert.equal(car.maxSpeed, 420);
+  assert.equal(car.driftGrip, 0.48);
+  assert.equal(car.nitroRegenRate, 4);
+});
