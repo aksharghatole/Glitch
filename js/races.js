@@ -34,7 +34,6 @@ export class Rival {
       const p=this.route.points[this.index],dx=p.x-this.x,dy=p.y-this.y;
       const dist=Math.hypot(dx,dy);
       if(dist>0)this.angle=Math.atan2(dy,dx);
-      // Reduce speed near each corner. This also gives the player a window to overtake.
       const speed=this.speed*(dist<100?0.68:1);
       const step=remaining*speed;
       if(step<dist){
@@ -46,7 +45,6 @@ export class Rival {
     }
   }
   draw(ctx,night) {
-    // Small display offset separates cars visually without changing race progress.
     const offset=(this.number-1)*17;
     ctx.save();ctx.translate(this.x-Math.sin(this.angle)*offset,this.y+Math.cos(this.angle)*offset);
     ctx.rotate(this.angle);drawVehicle(ctx,{kind:'interceptor',color:this.color,accent:'#f8f5ed',night});ctx.restore();
@@ -93,7 +91,7 @@ export class StreetRace extends TimeTrial {
   drawRivals(ctx,night){for(const r of this.rivals)r.draw(ctx,night);}
 }
 export function recordRace(save,route,result){
-  if(!result?.success||!Number.isFinite(result.elapsed)||result.elapsed<=0||
+  if(!result?.success||result.settled===true||!Number.isFinite(result.elapsed)||result.elapsed<=0||
      !Number.isInteger(result.position)||result.position<1||result.position>4)return null;
   const records=save.raceRecords && typeof save.raceRecords==='object'?save.raceRecords:{};
   save.raceRecords=records;
@@ -107,5 +105,6 @@ export function recordRace(save,route,result){
   }
   const reward=racePayout(route,result.position);
   save.cash=(Number.isFinite(save.cash)?Math.max(0,save.cash):0)+reward;
+  result.settled=true;
   return {personalBest,reward,position:result.position};
 }

@@ -46,7 +46,6 @@ test('failed races cannot pay or advance rivals after termination',()=>{
   const save={cash:50};assert.equal(recordRace(save,route,r.result),null);assert.equal(save.cash,50);
 });
 
-
 test('race personal-best build metadata tracks the improved placing without changing old records', () => {
   const state = { cash: 0, raceRecords: { [route.id]: { position: 3, elapsed: 50 } }, ownedCars: ['starter', 'interceptor'], equippedCar: 'interceptor', ownedParts: { nitro: ['refill'] }, equippedParts: { nitro: 'refill' } };
   recordRace(state, route, { success: true, elapsed: 48, position: 4 });
@@ -57,4 +56,15 @@ test('race personal-best build metadata tracks the improved placing without chan
   state.equippedCar = 'starter';
   recordRace(state, route, { success: true, elapsed: 47, position: 3 });
   assert.deepEqual(state.raceBuilds[route.id], { car: 'interceptor', parts: { nitro: 'refill' } });
+});
+
+test('a completed race result can award its payout only once', () => {
+  const state = { cash: 40 };
+  const result = { success: true, elapsed: 34.2, position: 2 };
+  const first = recordRace(state, route, result);
+  const repeated = recordRace(state, route, result);
+  assert.equal(first.reward, racePayout(route, 2));
+  assert.equal(repeated, null);
+  assert.equal(state.cash, 40 + racePayout(route, 2));
+  assert.equal(state.raceRecords[route.id].position, 2);
 });
