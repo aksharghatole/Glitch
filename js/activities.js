@@ -50,7 +50,7 @@ export class TimeTrial {
   }
 }
 export function recordTrial(save,route,result) {
-  if(!result?.success||!Number.isFinite(result.elapsed)||result.elapsed<=0) return null;
+  if(!result?.success || result.settled===true || !Number.isFinite(result.elapsed) || result.elapsed<=0) return null;
   const records=save.trialRecords && typeof save.trialRecords==='object' ? save.trialRecords : {};
   save.trialRecords=records;
   const previous=records[route.id];
@@ -62,5 +62,6 @@ export function recordTrial(save,route,result) {
     builds[route.id] = captureVehicleBuild(save);
   }
   save.cash=(Number.isFinite(save.cash)?Math.max(0,save.cash):0)+route.reward;
+  result.settled=true;
   return {personalBest,best:records[route.id],reward:route.reward};
 }
