@@ -115,3 +115,30 @@ test('invalid top-level save data falls back to current defaults', () => {
     assert.deepEqual(loaded.ownedCars, ['starter']);
   });
 });
+
+test('activity rewards and personal-best records survive a save reload', () => {
+  let stored = null;
+  const storage = {
+    getItem: () => stored,
+    setItem: (_key, value) => { stored = value; },
+  };
+  withLocalStorage(storage, () => {
+    Save.readOnly = false;
+    Save.data = {
+      schemaVersion: 2,
+      cash: 875,
+      trialRecords: { 'neon-loop': 26.4 },
+      raceRecords: { 'neon-loop-rookie': { position: 2, elapsed: 33.1 } },
+      ownedCars: ['starter'],
+      equippedCar: 'starter',
+      ownedParts: { handling: [], acceleration: [], nitro: [] },
+      equippedParts: {},
+      settings: { ctrlMode: 'wasd', audioVolume: 0.5, audioMuted: false },
+    };
+    assert.equal(Save.save(), true);
+    const loaded = Save.load();
+    assert.equal(loaded.cash, 875);
+    assert.equal(loaded.trialRecords['neon-loop'], 26.4);
+    assert.deepEqual(loaded.raceRecords['neon-loop-rookie'], { position: 2, elapsed: 33.1 });
+  });
+});
