@@ -70,7 +70,11 @@ test('legacy saves migrate without losing cash, records, settings, or valid gara
     raceRecords: { 'neon-loop-rookie': { position: 2, elapsed: 31.2 } },
     settings: { ctrlMode: 'touch', audioVolume: 0.35, audioMuted: true },
   };
-  withLocalStorage({ getItem: () => JSON.stringify(legacy) }, () => {
+  let stored;
+  withLocalStorage({
+    getItem: () => JSON.stringify(legacy),
+    setItem: (_key, value) => { stored = value; },
+  }, () => {
     const loaded = Save.load();
     assert.equal(loaded.schemaVersion, 2);
     assert.equal(loaded.cash, 2750);
@@ -81,16 +85,11 @@ test('legacy saves migrate without losing cash, records, settings, or valid gara
     assert.deepEqual(loaded.trialRecords, legacy.trialRecords);
     assert.deepEqual(loaded.raceRecords, legacy.raceRecords);
     assert.deepEqual(loaded.settings, legacy.settings);
-    let stored;
     assert.equal(Save.save(), true);
-    stored = JSON.parse((() => {
-      let value;
-      withLocalStorage({ setItem: (_key, next) => { value = next; } }, () => Save.save());
-      return value;
-    })());
-    assert.equal(stored.schemaVersion, 2);
-    assert.deepEqual(stored.raceRecords, legacy.raceRecords);
   });
+  const migrated = JSON.parse(stored);
+  assert.equal(migrated.schemaVersion, 2);
+  assert.deepEqual(migrated.raceRecords, legacy.raceRecords);
 });
 
 test('newer save versions are read-only instead of being overwritten by older code', () => {
