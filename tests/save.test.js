@@ -21,6 +21,7 @@ test('save reports successful persistence', () => {
   let storedKey;
   let storedValue;
   Save.data = { cash: 42 };
+  Save.readOnly = false;
   withLocalStorage({
     setItem(key, value) {
       storedKey = key;
@@ -35,6 +36,7 @@ test('save reports successful persistence', () => {
 
 test('save reports when browser storage is unavailable', () => {
   Save.data = { cash: 42 };
+  Save.readOnly = false;
   withLocalStorage({
     setItem() {
       throw new Error('storage quota exceeded');
@@ -55,4 +57,61 @@ test('save status explains failed persistence and clears after a later save', ()
   updateSaveStatus(true, element);
   assert.equal(element.hidden, true);
   assert.equal(element.textContent, '');
+});
+
+test('legacy saves migrate without losing cash, records, settings, or valid garage ownership', () => {
+  const legacy = {
+    cash: 2750,
+    ownedCars: ['starter', 'nimble', 'removed-car'],
+    equippedCar: 'nimble',
+    ownedParts: { handling: ['grip', 'removed-part'] },
+    equippedParts: { handling: 'grip' },
+    trialRecords: { 'neon-loop': 24.5 },
+    raceRecords: { 'neon-loop-rookie': { position: 2, elapsed: 31.2 } },
+    settings: { ctrlMode: 'touch', audioVolume: 0.35, audioMuted: true },
+  };
+  let stored;
+  withLocalStorage({
+    getItem: () => JSON.stringify(legacy),
+    setItem: (_key, value) => { stored = value; },
+  }, () => {
+    const loaded = Save.load();
+    assert.equal(loaded.schemaVersion, 2);
+    assert.equal(loaded.cash, 2750);
+    assert.deepEqual(loaded.ownedCars, ['starter', 'nimble']);
+    assert.equal(loaded.equippedCar, 'nimble');
+    assert.deepEqual(loaded.ownedParts, { handling: ['grip'], acceleration: [], nitro: [] });
+    assert.deepEqual(loaded.equippedParts, { handling: 'grip' });
+    assert.deepEqual(loaded.trialRecords, legacy.trialRecords);
+    assert.deepEqual(loaded.raceRecords, legacy.raceRecords);
+    assert.deepEqual(loaded.settings, legacy.settings);
+    assert.equal(Save.save(), true);
+  });
+  const migrated = JSON.parse(stored);
+  assert.equal(migrated.schemaVersion, 2);
+  assert.deepEqual(migrated.raceRecords, legacy.raceRecords);
+});
+
+test('newer save versions are read-only instead of being overwritten by older code', () => {
+  let writes = 0;
+  withLocalStorage({
+    getItem: () => JSON.stringify({ schemaVersion: 99, cash: 9000 }),
+    setItem: () => { writes++; },
+  }, () => {
+    const loaded = Save.load();
+    assert.equal(Save.readOnly, true);
+    assert.equal(loaded.cash, 0);
+    assert.equal(Save.save(), false);
+    assert.equal(writes, 0);
+  });
+});
+
+test('invalid top-level save data falls back to current defaults', () => {
+  withLocalStorage({ getItem: () => JSON.stringify(['not', 'a', 'save']) }, () => {
+    const loaded = Save.load();
+    assert.equal(Save.readOnly, false);
+    assert.equal(loaded.schemaVersion, 2);
+    assert.equal(loaded.cash, 0);
+    assert.deepEqual(loaded.ownedCars, ['starter']);
+  });
 });

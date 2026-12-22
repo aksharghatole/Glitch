@@ -3,8 +3,10 @@
 import { normalizeGarageSave } from './garage.js';
 
 const KEY = 'glitch_runner_save_v1';
+const SAVE_VERSION = 2;
 
 const DEFAULT = {
+  schemaVersion: SAVE_VERSION,
   cash: 0,
   heatRecord: 0,
   citiesUnlocked: ['neon_district'],
@@ -23,15 +25,42 @@ const DEFAULT = {
   },
 };
 
+function migrateSave(parsed, mode) {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new TypeError('Save data must be an object.');
+  }
+  const sourceVersion = Number.isSafeInteger(parsed.schemaVersion) && parsed.schemaVersion > 0
+    ? parsed.schemaVersion : 1;
+  if (sourceVersion > SAVE_VERSION) return null;
+
+  // Version 1 saves had no schemaVersion. Merge them over current defaults so
+  // newly introduced fields are initialized without dropping existing progress.
+  return normalizeGarageSave({
+    ...structuredClone(DEFAULT),
+    ...parsed,
+    schemaVersion: SAVE_VERSION,
+    settings: { ...DEFAULT.settings, ctrlMode: mode, ...parsed.settings },
+  });
+}
+
 export const Save = {
   data: null,
+  readOnly: false,
 
   load() {
+    this.readOnly = false;
     try {
       const raw = localStorage.getItem(KEY);
       const parsed = raw ? JSON.parse(raw) : {};
       const mode = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 'both' : 'wasd';
-      this.data = normalizeGarageSave({ ...structuredClone(DEFAULT), ...parsed, settings: { ...DEFAULT.settings, ctrlMode: mode, ...parsed?.settings } });
+      const migrated = migrateSave(parsed, mode);
+      if (migrated === null) {
+        // Never overwrite progress written by a newer game version.
+        this.readOnly = true;
+        this.data = structuredClone(DEFAULT);
+      } else {
+        this.data = migrated;
+      }
     } catch (e) {
       this.data = structuredClone(DEFAULT);
     }
@@ -39,6 +68,7 @@ export const Save = {
   },
 
   save() {
+    if (this.readOnly) return false;
     try {
       localStorage.setItem(KEY, JSON.stringify(this.data));
       return true;
@@ -48,6 +78,7 @@ export const Save = {
   },
 
   reset() {
+    this.readOnly = false;
     this.data = structuredClone(DEFAULT);
     return this.save();
   },
