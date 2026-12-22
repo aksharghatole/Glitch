@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Save } from '../js/save.js';
+import { purchaseCar, purchasePart, equipCar, equipPart, applyVehicleConfiguration } from '../js/garage.js';
 import { updateSaveStatus, SAVE_FAILURE_MESSAGE } from '../js/save-status.js';
 
 function withLocalStorage(storage, callback) {
@@ -140,5 +141,57 @@ test('activity rewards and personal-best records survive a save reload', () => {
     assert.equal(loaded.cash, 875);
     assert.equal(loaded.trialRecords['neon-loop'], 26.4);
     assert.deepEqual(loaded.raceRecords['neon-loop-rookie'], { position: 2, elapsed: 33.1 });
+  });
+});
+
+
+test('purchased and equipped garage loadout survives a full save reload', () => {
+  let stored = null;
+  const storage = {
+    getItem: () => stored,
+    setItem: (_key, value) => { stored = value; },
+  };
+  withLocalStorage(storage, () => {
+    Save.readOnly = false;
+    Save.data = {
+      schemaVersion: 2,
+      cash: 3000,
+      ownedCars: ['starter'],
+      equippedCar: 'starter',
+      ownedParts: { handling: [], acceleration: [], nitro: [] },
+      equippedParts: {},
+      trialRecords: { 'neon-loop': 24.5 },
+      raceRecords: {},
+      settings: { ctrlMode: 'wasd', audioVolume: 0.5, audioMuted: false },
+    };
+
+    assert.equal(purchaseCar(Save.data, 'nimble').ok, true);
+    assert.equal(equipCar(Save.data, 'nimble').ok, true);
+    assert.equal(purchasePart(Save.data, 'handling', 'grip').ok, true);
+    assert.equal(equipPart(Save.data, 'handling', 'grip').ok, true);
+    assert.equal(purchasePart(Save.data, 'acceleration', 'launch').ok, true);
+    assert.equal(equipPart(Save.data, 'acceleration', 'launch').ok, true);
+    assert.equal(purchasePart(Save.data, 'nitro', 'refill').ok, true);
+    assert.equal(equipPart(Save.data, 'nitro', 'refill').ok, true);
+    assert.equal(Save.data.cash, 0);
+    assert.equal(Save.save(), true);
+
+    const loaded = Save.load();
+    assert.equal(loaded.cash, 0);
+    assert.deepEqual(loaded.ownedCars, ['starter', 'nimble']);
+    assert.equal(loaded.equippedCar, 'nimble');
+    assert.deepEqual(loaded.ownedParts, {
+      handling: ['grip'], acceleration: ['launch'], nitro: ['refill'],
+    });
+    assert.deepEqual(loaded.equippedParts, {
+      handling: 'grip', acceleration: 'launch', nitro: 'refill',
+    });
+    assert.equal(loaded.trialRecords['neon-loop'], 24.5);
+
+    const car = applyVehicleConfiguration({}, loaded);
+    assert.equal(car.visual.kind, 'interceptor');
+    assert.equal(car.accel, 1123);
+    assert.equal(car.driftGrip, 0.56);
+    assert.equal(car.nitroRegenRate, 4.62);
   });
 });
