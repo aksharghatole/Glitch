@@ -86,3 +86,12 @@ test('race result comparison uses the previous placing after a save reload', () 
     Save.readOnly = false;
   }
 });
+
+test('race result can improve placing while taking longer than the previous time', () => {
+  const result = { success: true, elapsed: 61, position: 2 };
+  const earned = { reward: 650, personalBest: true, position: 2 };
+  assert.equal(
+    activitySummary(result, earned, { position: 3, elapsed: 58 }, true),
+    '61.00s · +$650 · Previous best: P3 · 58.00s · 3.00s slower · NEW BEST'
+  );
+});
