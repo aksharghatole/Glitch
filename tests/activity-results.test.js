@@ -44,3 +44,45 @@ test('incomplete attempts show their failure reason without cash or PB claims', 
   assert.equal(activitySummary({ success: false, reason: 'TIME EXPIRED' }, null, 30), 'TIME EXPIRED');
   assert.equal(activitySummary({ success: false }, null, undefined), 'INCOMPLETE');
 });
+
+import { Save } from '../js/save.js';
+import { RACES, recordRace } from '../js/races.js';
+
+test('race result comparison uses the previous placing after a save reload', () => {
+  const originalStorage = globalThis.localStorage;
+  const storage = new Map();
+  globalThis.localStorage = {
+    getItem: key => storage.get(key) ?? null,
+    setItem: (key, value) => storage.set(key, value),
+  };
+
+  try {
+    Save.load();
+    const route = RACES[0];
+    Save.data.cash = 100;
+    recordRace(Save.data, route, { success: true, elapsed: 58, position: 3 });
+    assert.equal(Save.save(), true);
+
+    Save.load();
+    const previous = Save.data.raceRecords[route.id];
+    const result = { success: true, elapsed: 55.5, position: 2 };
+    const earned = recordRace(Save.data, route, result);
+
+    assert.equal(
+      activitySummary(result, earned, previous, true),
+      '55.50s · +$' + earned.reward + ' · Previous best: P3 · 58.00s · 2.50s faster · NEW BEST'
+    );
+    assert.equal(Save.data.raceRecords[route.id].position, 2);
+    assert.equal(Save.save(), true);
+
+    Save.load();
+    assert.equal(Save.data.raceRecords[route.id].position, 2);
+    assert.equal(Save.data.raceRecords[route.id].elapsed, 55.5);
+    assert.equal(Save.data.cash, 100 + earned.reward);
+  } finally {
+    if (originalStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = originalStorage;
+    Save.data = null;
+    Save.readOnly = false;
+  }
+});
