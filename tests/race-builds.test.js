@@ -88,3 +88,14 @@ test('race build metadata survives save reload and legacy saves remain readable'
     assert.equal(legacy.raceBuilds, undefined);
   });
 });
+
+test('race records never attribute unowned or unknown saved equipment', () => {
+  const save = makeSave();
+  save.equippedCar = 'interceptor';
+  save.equippedParts = { handling: 'constructor', nitro: 'refill' };
+
+  recordRace(save, { id: 'neon-loop-rookie', reward: 400 },
+    { success: true, elapsed: 40, position: 2 });
+
+  assert.deepEqual(save.raceBuilds['neon-loop-rookie'], { car: 'starter', parts: {} });
+});
