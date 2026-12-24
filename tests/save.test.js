@@ -29,6 +29,7 @@ test('save reports successful persistence', () => {
     },
   }, () => {
     assert.equal(Save.save(), true);
+    assert.equal(Save.loadFailed, false);
   });
   assert.equal(storedKey, 'glitch_runner_save_v1');
   assert.equal(storedValue, JSON.stringify({ cash: 42 }));
@@ -43,9 +44,9 @@ test('save reports when browser storage is unavailable', () => {
     },
   }, () => {
     assert.equal(Save.save(), false);
+    assert.equal(Save.loadFailed, true);
   });
 });
-
 
 test('save status explains failed persistence and clears after a later save', () => {
   const element = { hidden: true, textContent: '' };
@@ -76,6 +77,7 @@ test('legacy saves migrate without losing cash, records, settings, or valid gara
     setItem: (_key, value) => { stored = value; },
   }, () => {
     const loaded = Save.load();
+    assert.equal(Save.loadFailed, false);
     assert.equal(loaded.schemaVersion, 2);
     assert.equal(loaded.cash, 2750);
     assert.deepEqual(loaded.ownedCars, ['starter', 'nimble']);
@@ -100,6 +102,7 @@ test('newer save versions are read-only instead of being overwritten by older co
   }, () => {
     const loaded = Save.load();
     assert.equal(Save.readOnly, true);
+    assert.equal(Save.loadFailed, false);
     assert.equal(loaded.cash, 0);
     assert.equal(Save.save(), false);
     assert.equal(writes, 0);
@@ -110,9 +113,29 @@ test('invalid top-level save data falls back to current defaults', () => {
   withLocalStorage({ getItem: () => JSON.stringify(['not', 'a', 'save']) }, () => {
     const loaded = Save.load();
     assert.equal(Save.readOnly, false);
+    assert.equal(Save.loadFailed, true);
     assert.equal(loaded.schemaVersion, 2);
     assert.equal(loaded.cash, 0);
     assert.deepEqual(loaded.ownedCars, ['starter']);
+  });
+});
+
+test('storage read failures are exposed and a later successful write clears the failure', () => {
+  withLocalStorage({
+    getItem() { throw new Error('storage access denied'); },
+    setItem() { throw new Error('storage access denied'); },
+  }, () => {
+    const loaded = Save.load();
+    assert.equal(loaded.cash, 0);
+    assert.equal(Save.loadFailed, true);
+    assert.equal(Save.save(), false);
+    assert.equal(Save.loadFailed, true);
+  });
+
+  Save.data = { cash: 42 };
+  withLocalStorage({ setItem() {} }, () => {
+    assert.equal(Save.save(), true);
+    assert.equal(Save.loadFailed, false);
   });
 });
 
