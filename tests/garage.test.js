@@ -97,3 +97,24 @@ test('vehicle build snapshots include only owned, known equipment', () => {
   state.equippedCar = 'unknown';
   assert.deepEqual(captureVehicleBuild(state), { car: 'starter', parts: { handling: 'grip' } });
 });
+
+test('purchased and equipped garage loadout changes the next driving configuration', () => {
+  const state = save(3000);
+
+  assert.deepEqual(purchaseCar(state, 'nimble'), { ok: true, balance: 1800 });
+  assert.equal(equipCar(state, 'nimble').ok, true);
+  assert.deepEqual(purchasePart(state, 'handling', 'grip'), { ok: true, balance: 1300 });
+  assert.deepEqual(purchasePart(state, 'acceleration', 'launch'), { ok: true, balance: 600 });
+  assert.deepEqual(purchasePart(state, 'nitro', 'refill'), { ok: true, balance: 0 });
+  assert.equal(equipPart(state, 'handling', 'grip').ok, true);
+  assert.equal(equipPart(state, 'acceleration', 'launch').ok, true);
+  assert.equal(equipPart(state, 'nitro', 'refill').ok, true);
+
+  const car = applyVehicleConfiguration({}, state);
+  assert.equal(car.visual.kind, 'interceptor');
+  assert.equal(car.accel, 1123);
+  assert.equal(car.maxSpeed, 390);
+  assert.equal(car.driftGrip, 0.56);
+  assert.equal(car.nitroRegenRate, 4.62);
+  assert.equal(state.cash, 0);
+});
