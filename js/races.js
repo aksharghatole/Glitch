@@ -93,9 +93,13 @@ export class StreetRace extends TimeTrial {
 export function recordRace(save,route,result){
   if(!result?.success||result.settled===true||!Number.isFinite(result.elapsed)||result.elapsed<=0||
      !Number.isInteger(result.position)||result.position<1||result.position>4)return null;
-  const records=save.raceRecords && typeof save.raceRecords==='object'?save.raceRecords:{};
+  const records=save.raceRecords && typeof save.raceRecords==='object' && !Array.isArray(save.raceRecords)
+    ? save.raceRecords : {};
   save.raceRecords=records;
-  const old=records[route.id];
+  const candidate=records[route.id];
+  const old=candidate && typeof candidate==='object' && !Array.isArray(candidate) &&
+    Number.isInteger(candidate.position) && candidate.position>=1 && candidate.position<=4 &&
+    Number.isFinite(candidate.elapsed) && candidate.elapsed>0 ? candidate : null;
   const personalBest=!old||result.position<old.position||(result.position===old.position&&result.elapsed<old.elapsed);
   if(personalBest){
     records[route.id]={position:result.position,elapsed:result.elapsed};
