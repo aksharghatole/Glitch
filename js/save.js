@@ -46,9 +46,13 @@ function migrateSave(parsed, mode) {
 export const Save = {
   data: null,
   readOnly: false,
+  // True means loading or the most recent write failed. Callers can surface
+  // this state instead of treating fallback defaults as persisted progress.
+  loadFailed: false,
 
   load() {
     this.readOnly = false;
+    this.loadFailed = false;
     try {
       const raw = localStorage.getItem(KEY);
       const parsed = raw ? JSON.parse(raw) : {};
@@ -62,6 +66,7 @@ export const Save = {
         this.data = migrated;
       }
     } catch (e) {
+      this.loadFailed = true;
       this.data = structuredClone(DEFAULT);
     }
     return this.data;
@@ -71,8 +76,10 @@ export const Save = {
     if (this.readOnly) return false;
     try {
       localStorage.setItem(KEY, JSON.stringify(this.data));
+      this.loadFailed = false;
       return true;
     } catch (e) {
+      this.loadFailed = true;
       return false;
     }
   },
