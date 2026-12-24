@@ -13,6 +13,25 @@ const cars = s => Array.isArray(s?.ownedCars) ? s.ownedCars : [];
 const parts = s => s?.ownedParts && typeof s.ownedParts === 'object' ? s.ownedParts : {};
 const balance = s => Number.isFinite(s?.cash) && s.cash >= 0 ? s.cash : 0;
 
+function normalizeBuildMap(value, ownedCars, ownedParts) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value).flatMap(([activityId, build]) => {
+    if (!activityId || !build || typeof build !== 'object' || Array.isArray(build) ||
+        !validId(build.car) || !Object.hasOwn(CARS, build.car) || !ownedCars.includes(build.car)) return [];
+    const installed = {};
+    if (build.parts && typeof build.parts === 'object' && !Array.isArray(build.parts)) {
+      for (const category of Object.keys(PARTS)) {
+        const id = build.parts[category];
+        if (validId(id) && Object.hasOwn(PARTS[category], id) &&
+            Array.isArray(ownedParts[category]) && ownedParts[category].includes(id)) {
+          installed[category] = id;
+        }
+      }
+    }
+    return [[activityId, { car: build.car, parts: installed }]];
+  }));
+}
+
 export function normalizeGarageSave(state) {
   if (!state || typeof state !== 'object' || Array.isArray(state)) return state;
   const ownedCars = [...new Set(cars(state).filter(id => validId(id) && Object.hasOwn(CARS, id)))];
@@ -34,6 +53,8 @@ export function normalizeGarageSave(state) {
   }
   state.ownedParts = ownedParts;
   state.equippedParts = equippedParts;
+  state.trialBuilds = normalizeBuildMap(state.trialBuilds, ownedCars, ownedParts);
+  state.raceBuilds = normalizeBuildMap(state.raceBuilds, ownedCars, ownedParts);
   if (!Number.isFinite(state.cash) || state.cash < 0) state.cash = 0;
   return state;
 }
