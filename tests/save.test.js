@@ -165,3 +165,21 @@ test('activity rewards and personal-best records survive a save reload', () => {
     assert.deepEqual(loaded.raceRecords['neon-loop-rookie'], { position: 2, elapsed: 33.1 });
   });
 });
+
+test('a throwing localStorage property getter is treated as unavailable storage', () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    get() { throw new Error('storage is blocked by browser policy'); },
+  });
+  try {
+    const loaded = Save.load();
+    assert.equal(loaded.cash, 0);
+    assert.equal(Save.loadFailed, true);
+    assert.equal(Save.save(), false);
+    assert.equal(Save.loadFailed, true);
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor);
+    else delete globalThis.localStorage;
+  }
+});
