@@ -68,3 +68,30 @@ test('a completed race result can award its payout only once', () => {
   assert.equal(state.cash, 40 + racePayout(route, 2));
   assert.equal(state.raceRecords[route.id].position, 2);
 });
+
+
+test('corrupt or legacy race records are replaced by the first valid completed result', () => {
+  const invalidRecords = [
+    null,
+    {},
+    { position: 0, elapsed: 20 },
+    { position: 5, elapsed: 20 },
+    { position: 2, elapsed: 0 },
+    { position: 2, elapsed: Number.NaN },
+    ['invalid', 'record'],
+  ];
+  for (const previous of invalidRecords) {
+    const state = { cash: 0, raceRecords: { [route.id]: previous } };
+    const result = recordRace(state, route, { success: true, elapsed: 42.5, position: 2 });
+    assert.equal(result.personalBest, true);
+    assert.deepEqual(state.raceRecords[route.id], { position: 2, elapsed: 42.5 });
+  }
+});
+
+test('array-shaped legacy race record maps are normalized before persistence', () => {
+  const state = { cash: 0, raceRecords: [{ position: 1, elapsed: 10 }] };
+  const result = recordRace(state, route, { success: true, elapsed: 42.5, position: 3 });
+  assert.equal(result.personalBest, true);
+  assert.equal(Array.isArray(state.raceRecords), false);
+  assert.deepEqual(state.raceRecords[route.id], { position: 3, elapsed: 42.5 });
+});
