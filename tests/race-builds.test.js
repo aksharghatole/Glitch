@@ -64,7 +64,7 @@ test('a new better placing replaces both the race record and its associated buil
   assert.deepEqual(save.raceBuilds[route.id], { car: 'starter', parts: {} });
 });
 
-test('race build metadata survives save reload and legacy saves remain readable', () => {
+test('race build metadata survives save reload and legacy saves migrate to empty build maps', () => {
   let stored = null;
   const storage = {
     getItem: () => stored,
@@ -85,7 +85,7 @@ test('race build metadata survives save reload and legacy saves remain readable'
     const legacy = Save.load();
     assert.equal(legacy.cash, 75);
     assert.deepEqual(legacy.raceRecords.legacy, { position: 3, elapsed: 50 });
-    assert.equal(legacy.raceBuilds, undefined);
+    assert.deepEqual(legacy.raceBuilds, {});
   });
 });
 
