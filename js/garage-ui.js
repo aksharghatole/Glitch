@@ -36,6 +36,11 @@ export function restoreGarageFocus(elements, key) {
   return Boolean(target);
 }
 
+function statDelta(value, baseline) {
+  const delta = Number((value - baseline).toFixed(2));
+  return delta > 0 ? '+' + delta : String(delta);
+}
+
 export function initGarage({ Save, UI, Input, saveProgress }) {
   const panel = document.getElementById('garage-panel');
   const openButton = document.getElementById('btn-garage');
@@ -59,6 +64,7 @@ export function initGarage({ Save, UI, Input, saveProgress }) {
     cash.textContent = 'Cash: $' + Math.floor(Save.data.cash || 0);
     status.textContent = message;
     cars.replaceChildren();
+    const equippedProfile = CARS[Save.data.equippedCar] ?? CARS.starter;
     for (const [id, profile] of Object.entries(CARS)) {
       const card = document.createElement('article');
       card.className = 'garage-card';
@@ -67,7 +73,11 @@ export function initGarage({ Save, UI, Input, saveProgress }) {
       title.tabIndex = -1;
       title.dataset.garageFocus = 'car:' + id;
       const stats = document.createElement('p');
-      stats.textContent = 'Acceleration ' + profile.stats.accel + ' · Top speed ' + profile.stats.maxSpeed + ' · Momentum ' + profile.stats.momentum + ' · Nitro recovery ' + profile.stats.nitroRegenRate;
+      stats.textContent = 'Acceleration ' + profile.stats.accel + ' · Top speed ' + profile.stats.maxSpeed + ' · Momentum ' + profile.stats.momentum + ' · Nitro recovery ' + profile.stats.nitroRegenRate +
+        ' · vs ' + equippedProfile.name + ': accel ' + statDelta(profile.stats.accel, equippedProfile.stats.accel) +
+        ' · speed ' + statDelta(profile.stats.maxSpeed, equippedProfile.stats.maxSpeed) +
+        ' · momentum ' + statDelta(profile.stats.momentum, equippedProfile.stats.momentum) +
+        ' · nitro ' + statDelta(profile.stats.nitroRegenRate, equippedProfile.stats.nitroRegenRate);
       const owned = Save.data.ownedCars.includes(id);
       const equipped = Save.data.equippedCar === id;
       const button = document.createElement('button');
