@@ -1,14 +1,51 @@
 import { CARS, PARTS, purchaseCar, equipCar, purchasePart, equipPart, unequipPart } from './garage.js';
 
+export function handleGarageKeydown(event, focusable, close) {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    close();
+    return true;
+  }
+  if (event.key !== 'Tab') return false;
+
+  const enabled = Array.from(focusable ?? []).filter(element =>
+    element && !element.disabled && element.tabIndex !== -1
+  );
+  if (!enabled.length) {
+    event.preventDefault();
+    return true;
+  }
+
+  const first = enabled[0];
+  const last = enabled[enabled.length - 1];
+  if (event.shiftKey && event.target === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && event.target === last) {
+    event.preventDefault();
+    first.focus();
+  }
+  return true;
+}
+
 export function initGarage({ Save, UI, Input, saveProgress }) {
   const panel = document.getElementById('garage-panel');
+  const openButton = document.getElementById('btn-garage');
+  const closeButton = document.getElementById('btn-close-garage');
   const cash = document.getElementById('garage-cash');
   const cars = document.getElementById('garage-cars');
   const parts = document.getElementById('garage-parts');
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
-  panel.insertBefore(status, document.getElementById('btn-close-garage'));
+  panel.insertBefore(status, closeButton);
+
+  function closeGarage() {
+    panel.hidden = true;
+    status.textContent = '';
+    UI.showOverlay();
+    openButton.focus();
+  }
 
   function render(message = '') {
     cash.textContent = 'Cash: $' + Math.floor(Save.data.cash || 0);
@@ -25,6 +62,7 @@ export function initGarage({ Save, UI, Input, saveProgress }) {
       const equipped = Save.data.equippedCar === id;
       const button = document.createElement('button');
       button.textContent = equipped ? 'EQUIPPED' : owned ? 'EQUIP' : 'BUY & EQUIP · $' + profile.price.toLocaleString('en-US');
+      button.setAttribute('aria-label', profile.name + ': ' + button.textContent);
       const shortfall = Math.max(0, Math.ceil(profile.price - (Save.data.cash || 0)));
       button.disabled = equipped || (!owned && shortfall > 0);
       if (!owned && shortfall > 0) button.textContent = 'NEED $' + shortfall.toLocaleString('en-US') + ' MORE';
@@ -53,6 +91,7 @@ export function initGarage({ Save, UI, Input, saveProgress }) {
         const equipped = Save.data.equippedParts[category] === id;
         const button = document.createElement('button');
         button.textContent = equipped ? 'UNEQUIP' : owned ? 'EQUIP' : 'BUY & EQUIP · $' + part.price.toLocaleString('en-US');
+        button.setAttribute('aria-label', part.name + ' ' + category + ': ' + button.textContent);
         const shortfall = Math.max(0, Math.ceil(part.price - (Save.data.cash || 0)));
         button.disabled = !owned && shortfall > 0;
         if (!owned && shortfall > 0) button.textContent = 'NEED $' + shortfall.toLocaleString('en-US') + ' MORE';
@@ -70,16 +109,23 @@ export function initGarage({ Save, UI, Input, saveProgress }) {
     }
   }
 
-  document.getElementById('btn-garage').addEventListener('click', () => {
+  panel.addEventListener('keydown', event => {
+    const focusable = panel.querySelectorAll(
+      'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    );
+    handleGarageKeydown(event, focusable, closeGarage);
+  });
+
+  openButton.addEventListener('click', () => {
     Input.clear();
     render();
     UI.hideSettings();
     UI.hideOverlay();
     panel.hidden = false;
+    const first = panel.querySelector(
+      'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    );
+    (first ?? panel).focus();
   });
-  document.getElementById('btn-close-garage').addEventListener('click', () => {
-    panel.hidden = true;
-    status.textContent = '';
-    UI.showOverlay();
-  });
+  closeButton.addEventListener('click', closeGarage);
 }
