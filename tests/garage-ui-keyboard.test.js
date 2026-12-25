@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handleGarageKeydown } from '../js/garage-ui.js';
+import { handleGarageKeydown, restoreGarageFocus } from '../js/garage-ui.js';
 
 function keyEvent(key, target, shiftKey = false) {
   return {
@@ -65,4 +65,22 @@ test('unrelated keys do not change garage focus or close it', () => {
   assert.equal(handleGarageKeydown(event, [event.target], () => { closed = true; }), false);
   assert.equal(event.prevented, false);
   assert.equal(closed, false);
+});
+
+test('garage keeps focus on the same vehicle or upgrade after rerender', () => {
+  const vehicle = focusable();
+  vehicle.dataset = { garageFocus: 'car:nimble' };
+  const upgrade = focusable();
+  upgrade.dataset = { garageFocus: 'part:handling:grip' };
+
+  assert.equal(restoreGarageFocus([vehicle, upgrade], 'part:handling:grip'), true);
+  assert.equal(vehicle.focused, false);
+  assert.equal(upgrade.focused, true);
+});
+
+test('garage focus restoration safely ignores an item removed from the catalog', () => {
+  const vehicle = focusable();
+  vehicle.dataset = { garageFocus: 'car:starter' };
+  assert.equal(restoreGarageFocus([vehicle], 'car:unknown'), false);
+  assert.equal(vehicle.focused, false);
 });
