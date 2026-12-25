@@ -44,13 +44,16 @@ test('garage shows shortfalls and refreshes affordability after purchase', () =>
     initGarage({Save, UI:{hideSettings(){}, hideOverlay(){}, showOverlay(){}}, Input:{clear(){}}, saveProgress(){saves++;}});
     ids['btn-garage'].listeners.click();
     const button = (group, index) => ids[group].children[index].children[2];
+    const stats = (index) => ids['garage-cars'].children[index].children[1].textContent;
     assert.equal(button('garage-cars', 1).disabled, false);
     assert.equal(button('garage-cars', 2).disabled, true);
     assert.equal(button('garage-cars', 2).textContent, 'NEED $600 MORE');
+    assert.match(stats(1), /vs Starter: accel \+140 · speed -30 · momentum -0\.4 · nitro \+0\.2/);
     button('garage-cars', 1).listeners.click();
     assert.equal(Save.data.cash, 0);
     assert.equal(Save.data.equippedCar, 'nimble');
     assert.equal(saves, 1);
+    assert.match(stats(2), /vs Nimble: accel -220 · speed \+60 · momentum \+0\.8 · nitro -0\.7/);
     assert.equal(button('garage-parts', 0).disabled, true);
     assert.equal(button('garage-parts', 0).textContent, 'NEED $500 MORE');
     assert.equal(button('garage-cars', 0).disabled, false);
