@@ -60,7 +60,8 @@ test('race result comparison uses the previous placing after a save reload', () 
     Save.load();
     const route = RACES[0];
     Save.data.cash = 100;
-    recordRace(Save.data, route, { success: true, elapsed: 58, position: 3 });
+    const firstEarned = recordRace(Save.data, route, { success: true, elapsed: 58, position: 3 });
+    assert.equal(Save.data.cash, 100 + firstEarned.reward);
     assert.equal(Save.save(), true);
 
     Save.load();
@@ -78,7 +79,7 @@ test('race result comparison uses the previous placing after a save reload', () 
     Save.load();
     assert.equal(Save.data.raceRecords[route.id].position, 2);
     assert.equal(Save.data.raceRecords[route.id].elapsed, 55.5);
-    assert.equal(Save.data.cash, 100 + earned.reward);
+    assert.equal(Save.data.cash, 100 + firstEarned.reward + earned.reward);
   } finally {
     if (originalStorage === undefined) delete globalThis.localStorage;
     else globalThis.localStorage = originalStorage;
