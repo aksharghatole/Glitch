@@ -63,3 +63,22 @@ test('a completed trial result can award its reward only once', () => {
   assert.equal(state.cash, 25 + route.reward);
   assert.equal(state.trialRecords[route.id], 29.5);
 });
+
+
+test('corrupt legacy trial records are replaced by the first valid completed result', () => {
+  const invalidRecords = [null, 0, -1, Number.NaN, Number.POSITIVE_INFINITY, '30', { elapsed: 30 }];
+  for (const previous of invalidRecords) {
+    const state = { cash: 0, trialRecords: { [TRIALS[0].id]: previous } };
+    const result = recordTrial(state, TRIALS[0], { success: true, elapsed: 42.5 });
+    assert.equal(result.personalBest, true);
+    assert.equal(state.trialRecords[TRIALS[0].id], 42.5);
+  }
+});
+
+test('array-shaped legacy trial record maps are normalized before persistence', () => {
+  const state = { cash: 0, trialRecords: [{ elapsed: 10 }] };
+  const result = recordTrial(state, TRIALS[0], { success: true, elapsed: 42.5 });
+  assert.equal(result.personalBest, true);
+  assert.equal(Array.isArray(state.trialRecords), false);
+  assert.equal(state.trialRecords[TRIALS[0].id], 42.5);
+});
