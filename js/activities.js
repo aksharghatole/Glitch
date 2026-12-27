@@ -51,10 +51,12 @@ export class TimeTrial {
 }
 export function recordTrial(save,route,result) {
   if(!result?.success || result.settled===true || !Number.isFinite(result.elapsed) || result.elapsed<=0) return null;
-  const records=save.trialRecords && typeof save.trialRecords==='object' ? save.trialRecords : {};
+  const records=save.trialRecords && typeof save.trialRecords==='object' && !Array.isArray(save.trialRecords)
+    ? save.trialRecords : {};
   save.trialRecords=records;
-  const previous=records[route.id];
-  const personalBest=!Number.isFinite(previous)||result.elapsed<previous;
+  const candidate=records[route.id];
+  const previous=Number.isFinite(candidate) && candidate>0 ? candidate : null;
+  const personalBest=previous===null||result.elapsed<previous;
   if(personalBest) {
     records[route.id]=result.elapsed;
     const builds = save.trialBuilds && typeof save.trialBuilds === 'object' && !Array.isArray(save.trialBuilds) ? save.trialBuilds : {};
