@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Save } from '../js/save.js';
 import { updateSaveStatus, SAVE_FAILURE_MESSAGE } from '../js/save-status.js';
+import { TRIALS, recordTrial } from '../js/activities.js';
+import { RACES, recordRace } from '../js/races.js';
 
 function withLocalStorage(storage, callback) {
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
@@ -166,6 +168,67 @@ test('activity rewards and personal-best records survive a save reload', () => {
   });
 });
 
+test('personal-best vehicle builds survive save reload and are not replaced by slower results', () => {
+  let stored = null;
+  const storage = {
+    getItem: () => stored,
+    setItem: (_key, value) => { stored = value; },
+  };
+
+  try {
+    withLocalStorage(storage, () => {
+      Save.readOnly = false;
+      Save.load();
+      Object.assign(Save.data, {
+        cash: 500,
+        ownedCars: ['starter', 'nimble', 'interceptor'],
+        equippedCar: 'nimble',
+        ownedParts: { handling: ['grip'], acceleration: ['launch'], nitro: ['refill'] },
+        equippedParts: { handling: 'grip' },
+      });
+
+      const trial = TRIALS[0];
+      const firstTrial = recordTrial(Save.data, trial, { success: true, elapsed: 29.5 });
+      assert.equal(firstTrial.personalBest, true);
+
+      Save.data.equippedCar = 'starter';
+      Save.data.equippedParts = {};
+      const slowerTrial = recordTrial(Save.data, trial, { success: true, elapsed: 31.5 });
+      assert.equal(slowerTrial.personalBest, false);
+
+      const race = RACES[0];
+      Save.data.equippedCar = 'interceptor';
+      Save.data.equippedParts = { nitro: 'refill' };
+      const firstRace = recordRace(Save.data, race, { success: true, elapsed: 38, position: 2 });
+      assert.equal(firstRace.personalBest, true);
+
+      Save.data.equippedCar = 'starter';
+      Save.data.equippedParts = {};
+      const slowerRace = recordRace(Save.data, race, { success: true, elapsed: 35, position: 3 });
+      assert.equal(slowerRace.personalBest, false);
+
+      assert.equal(Save.save(), true);
+      const loaded = Save.load();
+      assert.equal(Save.loadFailed, false);
+      assert.deepEqual(loaded.trialBuilds[trial.id], {
+        car: 'nimble',
+        parts: { handling: 'grip' },
+      });
+      assert.deepEqual(loaded.raceBuilds[race.id], {
+        car: 'interceptor',
+        parts: { nitro: 'refill' },
+      });
+      assert.equal(loaded.trialRecords[trial.id], 29.5);
+      assert.deepEqual(loaded.raceRecords[race.id], { position: 2, elapsed: 38 });
+      assert.equal(loaded.cash, 500 + firstTrial.reward + slowerTrial.reward + firstRace.reward + slowerRace.reward);
+    });
+  } finally {
+    Save.data = null;
+    Save.readOnly = false;
+    Save.loadFailed = false;
+  }
+});
+ 
 test('a throwing localStorage property getter is treated as unavailable storage', () => {
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
   Object.defineProperty(globalThis, 'localStorage', {
