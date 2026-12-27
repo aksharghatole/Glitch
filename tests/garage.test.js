@@ -118,3 +118,19 @@ test('purchased and equipped garage loadout changes the next driving configurati
   assert.equal(car.nitroRegenRate, 4.62);
   assert.equal(state.cash, 0);
 });
+
+test('array-shaped legacy part ownership is discarded without leaking numeric keys', () => {
+  const state = save(1000);
+  state.ownedParts = [['grip']];
+  const normalized = normalizeGarageSave(state);
+  assert.deepEqual(normalized.ownedParts, { handling: [], acceleration: [], nitro: [] });
+  assert.deepEqual(normalized.equippedParts, {});
+});
+
+test('purchasing an upgrade from a corrupt array-shaped ownership map starts cleanly', () => {
+  const state = save(1000);
+  state.ownedParts = [['legacy-part']];
+  assert.deepEqual(purchasePart(state, 'handling', 'grip'), { ok: true, balance: 500 });
+  assert.deepEqual(state.ownedParts, { handling: ['grip'] });
+  assert.equal(equipPart(state, 'handling', 'grip').ok, true);
+});
