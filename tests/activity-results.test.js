@@ -32,7 +32,7 @@ test('race comparison includes previous placing and elapsed-time delta', () => {
   assert.equal(
     activitySummary(
       { success: true, elapsed: 55.5 },
-      { reward: 325, personalBest: true },
+      { reward: 325, personalBest: true, position: 2 },
       { position: 3, elapsed: 58 },
       true
     ),
@@ -43,6 +43,32 @@ test('race comparison includes previous placing and elapsed-time delta', () => {
 test('incomplete attempts show their failure reason without cash or PB claims', () => {
   assert.equal(activitySummary({ success: false, reason: 'TIME EXPIRED' }, null, 30), 'TIME EXPIRED');
   assert.equal(activitySummary({ success: false }, null, undefined), 'INCOMPLETE');
+});
+
+test('malformed completion and payout data never produces a misleading result summary', () => {
+  const invalid = [
+    [null, { reward: 500 }],
+    [{ success: true, elapsed: Number.NaN }, { reward: 500 }],
+    [{ success: true, elapsed: Infinity }, { reward: 500 }],
+    [{ success: true, elapsed: 0 }, { reward: 500 }],
+    [{ success: true, elapsed: 12 }, { reward: -1 }],
+    [{ success: true, elapsed: 12 }, { reward: Infinity }],
+    [{ success: true, elapsed: 12 }, null],
+  ];
+  for (const [result, earned] of invalid) {
+    assert.equal(activitySummary(result, earned, 20), result?.reason || 'INCOMPLETE');
+  }
+});
+
+test('race summaries require a valid earned placing and ignore corrupt previous placing', () => {
+  assert.equal(
+    activitySummary({ success: true, elapsed: 40 }, { reward: 200, position: 5 }, { position: 1, elapsed: 42 }, true),
+    'INCOMPLETE'
+  );
+  assert.equal(
+    activitySummary({ success: true, elapsed: 40 }, { reward: 200, position: 2 }, { position: 9, elapsed: 42 }, true),
+    '40.00s · +$200 · Previous best: 42.00s · 2.00s faster'
+  );
 });
 
 import { Save } from '../js/save.js';
