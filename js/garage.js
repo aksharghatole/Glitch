@@ -10,7 +10,9 @@ export const PARTS = Object.freeze({
 });
 const validId = id => typeof id === 'string';
 const cars = s => Array.isArray(s?.ownedCars) ? s.ownedCars : [];
-const parts = s => s?.ownedParts && typeof s.ownedParts === 'object' ? s.ownedParts : {};
+// Legacy saves can contain arrays where the keyed ownership map is expected.
+// Treat those as corrupt rather than copying numeric array indices into the map.
+const parts = s => s?.ownedParts && typeof s.ownedParts === 'object' && !Array.isArray(s.ownedParts) ? s.ownedParts : {};
 const balance = s => Number.isFinite(s?.cash) && s.cash >= 0 ? s.cash : 0;
 
 function normalizeBuildMap(value, ownedCars, ownedParts) {
