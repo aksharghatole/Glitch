@@ -7,11 +7,13 @@ export function activitySummary(result, earned, previous, race=false) {
   if (!validFinish || !validReward || !validPlace) return result?.reason || 'INCOMPLETE';
 
   const parts=[result.elapsed.toFixed(2)+'s', '+$'+earned.reward];
-  const bestTime=race ? previous?.elapsed : previous;
+  const validPreviousRace = !race || (
+    previous && typeof previous === 'object' && !Array.isArray(previous) &&
+    Number.isInteger(previous.position) && previous.position >= 1 && previous.position <= 4
+  );
+  const bestTime = race ? (validPreviousRace ? previous.elapsed : null) : previous;
   if (Number.isFinite(bestTime) && bestTime>0) {
-    const hasValidRank = race && Number.isInteger(previous?.position) &&
-      previous.position >= 1 && previous.position <= 4;
-    const rank=hasValidRank ? 'P'+previous.position+' · ' : '';
+    const rank=race ? 'P'+previous.position+' · ' : '';
     parts.push('Previous best: '+rank+bestTime.toFixed(2)+'s');
     const delta=result.elapsed-bestTime;
     const rounded=Math.abs(delta).toFixed(2);
