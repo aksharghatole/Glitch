@@ -67,7 +67,7 @@ test('race summaries require a valid earned placing and ignore corrupt previous 
   );
   assert.equal(
     activitySummary({ success: true, elapsed: 40 }, { reward: 200, position: 2 }, { position: 9, elapsed: 42 }, true),
-    '40.00s · +$200 · Previous best: 42.00s · 2.00s faster'
+    '40.00s · +$200 · First finish'
   );
 });
 
