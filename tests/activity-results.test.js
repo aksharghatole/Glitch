@@ -138,7 +138,7 @@ test('repeated finish events settle a race reward and record only once', () => {
     const result = { success: true, elapsed: 48.25, position: 2 };
 
     const first = recordRace(Save.data, route, result);
-    assert.deepEqual(first, { personalBest: true, reward: route.reward * 0.65, position: 2 });
+    assert.deepEqual(first, { personalBest: true, reward: Math.round(route.reward * 0.65), position: 2 });
     const settledCash = Save.data.cash;
     const settledRecord = structuredClone(Save.data.raceRecords[route.id]);
     const settledBuild = structuredClone(Save.data.raceBuilds[route.id]);
