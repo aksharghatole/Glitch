@@ -160,3 +160,16 @@ test('repeated finish events settle a race reward and record only once', () => {
     Save.readOnly = false;
   }
 });
+
+
+test('race summaries ignore legacy best records with invalid elapsed times', () => {
+  for (const elapsed of [undefined, null, 0, -1, Number.NaN, Infinity, '42.5']) {
+    const summary = activitySummary(
+      { success: true, elapsed: 40 },
+      { reward: 200, personalBest: false, position: 2 },
+      { position: 2, elapsed },
+      true
+    );
+    assert.equal(summary, '40.00s · +$200 · First finish');
+  }
+});
