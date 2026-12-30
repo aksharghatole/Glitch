@@ -173,3 +173,14 @@ test('race summaries ignore legacy best records with invalid elapsed times', () 
     assert.equal(summary, '40.00s · +$200 · First finish');
   }
 });
+
+
+test('race comparison leaves frozen result and legacy record inputs untouched', () => {
+  const result = Object.freeze({ success: true, elapsed: 39.5 });
+  const earned = Object.freeze({ reward: 150, personalBest: false, position: 2 });
+  const previous = Object.freeze({ position: 2, elapsed: Infinity });
+  assert.equal(activitySummary(result, earned, previous, true), '39.50s · +$150 · First finish');
+  assert.deepEqual(result, { success: true, elapsed: 39.5 });
+  assert.deepEqual(earned, { reward: 150, personalBest: false, position: 2 });
+  assert.equal(previous.elapsed, Infinity);
+});
