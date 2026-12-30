@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { handleGarageKeydown, restoreGarageFocus } from '../js/garage-ui.js';
 import { purchaseCar, equipCar, purchasePart, equipPart, normalizeGarageSave, applyVehicleConfiguration, captureVehicleBuild } from '../js/garage.js';
 
 const save = cash => ({ cash, ownedCars: ['starter'], equippedCar: 'starter', ownedParts: {}, equippedParts: {} });
@@ -63,7 +64,6 @@ test('loading garage data removes invalid IDs and equips only owned items', () =
   assert.deepEqual(normalized.raceRecords, { city: 1 });
 });
 
-
 test('inherited catalog keys cannot be purchased or equipped', () => {
   const state = save(5000);
   const before = structuredClone(state);
@@ -86,7 +86,6 @@ test('invalid equipped parts cannot corrupt driving stats', () => {
   assert.equal(car.accel, 900);
 });
 
-
 test('vehicle build snapshots include only owned, known equipment', () => {
   const state = save(5000);
   state.ownedCars.push('nimble');
@@ -100,7 +99,6 @@ test('vehicle build snapshots include only owned, known equipment', () => {
 
 test('purchased and equipped garage loadout changes the next driving configuration', () => {
   const state = save(3000);
-
   assert.deepEqual(purchaseCar(state, 'nimble'), { ok: true, balance: 1800 });
   assert.equal(equipCar(state, 'nimble').ok, true);
   assert.deepEqual(purchasePart(state, 'handling', 'grip'), { ok: true, balance: 1300 });
@@ -109,7 +107,6 @@ test('purchased and equipped garage loadout changes the next driving configurati
   assert.equal(equipPart(state, 'handling', 'grip').ok, true);
   assert.equal(equipPart(state, 'acceleration', 'launch').ok, true);
   assert.equal(equipPart(state, 'nitro', 'refill').ok, true);
-
   const car = applyVehicleConfiguration({}, state);
   assert.equal(car.visual.kind, 'interceptor');
   assert.equal(car.accel, 1123);
@@ -133,4 +130,71 @@ test('purchasing an upgrade from a corrupt array-shaped ownership map starts cle
   assert.deepEqual(purchasePart(state, 'handling', 'grip'), { ok: true, balance: 500 });
   assert.deepEqual(state.ownedParts, { handling: ['grip'] });
   assert.equal(equipPart(state, 'handling', 'grip').ok, true);
+});
+
+
+
+function keyEvent(key, options = {}) {
+  return { key, shiftKey: Boolean(options.shiftKey), target: options.target ?? null,
+    prevented: false, preventDefault() { this.prevented = true; } };
+}
+function focusable(name, overrides = {}) {
+  return { name, disabled: false, tabIndex: 0, focused: false,
+    focus() { this.focused = true; }, ...overrides };
+}
+
+test('garage wraps forward Tab from the last enabled control', () => {
+  const first = focusable('first'), disabled = focusable('disabled', { disabled: true }), last = focusable('last');
+  const event = keyEvent('Tab', { target: last });
+  assert.equal(handleGarageKeydown(event, [first, disabled, last], () => {}), true);
+  assert.equal(event.prevented, true);
+  assert.equal(first.focused, true);
+});
+
+test('garage wraps reverse Tab from the first enabled control', () => {
+  const first = focusable('first'), excluded = focusable('title', { tabIndex: -1 }), last = focusable('last');
+  const event = keyEvent('Tab', { target: first, shiftKey: true });
+  assert.equal(handleGarageKeydown(event, [first, excluded, last], () => {}), true);
+  assert.equal(event.prevented, true);
+  assert.equal(last.focused, true);
+});
+
+test('garage preserves normal Tab navigation between boundary controls', () => {
+  const first = focusable('first'), middle = focusable('middle'), last = focusable('last');
+  const event = keyEvent('Tab', { target: middle });
+  assert.equal(handleGarageKeydown(event, [first, middle, last], () => {}), true);
+  assert.equal(event.prevented, false);
+});
+
+test('garage prevents Tab escaping when no enabled controls remain', () => {
+  const event = keyEvent('Tab');
+  assert.equal(handleGarageKeydown(event, [focusable('disabled', { disabled: true })], () => {}), true);
+  assert.equal(event.prevented, true);
+});
+
+test('Escape closes the garage and prevents the browser default', () => {
+  const event = keyEvent('Escape'); let closed = 0;
+  assert.equal(handleGarageKeydown(event, [], () => { closed += 1; }), true);
+  assert.equal(event.prevented, true);
+  assert.equal(closed, 1);
+});
+
+test('non-navigation keys are not intercepted', () => {
+  const event = keyEvent('Enter');
+  assert.equal(handleGarageKeydown(event, [], () => {}), false);
+  assert.equal(event.prevented, false);
+});
+
+test('garage restores focus to the matching car or upgrade after rerender', () => {
+  const unrelated = focusable('unrelated', { dataset: { garageFocus: 'car:starter' } });
+  const selected = focusable('selected', { dataset: { garageFocus: 'part:handling:grip' } });
+  assert.equal(restoreGarageFocus([unrelated, selected], 'part:handling:grip'), true);
+  assert.equal(selected.focused, true);
+  assert.equal(unrelated.focused, false);
+});
+
+test('garage reports when a requested focus target no longer exists', () => {
+  const item = focusable('item', { dataset: { garageFocus: 'car:starter' } });
+  assert.equal(restoreGarageFocus([item], 'car:removed'), false);
+  assert.equal(item.focused, false);
 });
