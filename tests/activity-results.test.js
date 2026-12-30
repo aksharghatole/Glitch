@@ -122,3 +122,41 @@ test('race result can improve placing while taking longer than the previous time
     '61.00s · +$650 · Previous best: P3 · 58.00s · 3.00s slower · NEW BEST'
   );
 });
+
+test('repeated finish events settle a race reward and record only once', () => {
+  const originalStorage = globalThis.localStorage;
+  const storage = new Map();
+  globalThis.localStorage = {
+    getItem: key => storage.get(key) ?? null,
+    setItem: (key, value) => storage.set(key, value),
+  };
+
+  try {
+    Save.load();
+    const route = RACES[0];
+    Save.data.cash = 250;
+    const result = { success: true, elapsed: 48.25, position: 2 };
+
+    const first = recordRace(Save.data, route, result);
+    assert.deepEqual(first, { personalBest: true, reward: Math.round(route.reward * 0.65), position: 2 });
+    const settledCash = Save.data.cash;
+    const settledRecord = structuredClone(Save.data.raceRecords[route.id]);
+    const settledBuild = structuredClone(Save.data.raceBuilds[route.id]);
+
+    assert.equal(recordRace(Save.data, route, result), null);
+    assert.equal(Save.data.cash, settledCash);
+    assert.deepEqual(Save.data.raceRecords[route.id], settledRecord);
+    assert.deepEqual(Save.data.raceBuilds[route.id], settledBuild);
+    assert.equal(Save.save(), true);
+
+    Save.load();
+    assert.equal(Save.data.cash, settledCash);
+    assert.deepEqual(Save.data.raceRecords[route.id], settledRecord);
+    assert.deepEqual(Save.data.raceBuilds[route.id], settledBuild);
+  } finally {
+    if (originalStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = originalStorage;
+    Save.data = null;
+    Save.readOnly = false;
+  }
+});
