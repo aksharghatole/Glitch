@@ -9,7 +9,8 @@ export function activitySummary(result, earned, previous, race=false) {
   const parts=[result.elapsed.toFixed(2)+'s', '+$'+earned.reward];
   const validPreviousRace = !race || (
     previous && typeof previous === 'object' && !Array.isArray(previous) &&
-    Number.isInteger(previous.position) && previous.position >= 1 && previous.position <= 4
+    Number.isInteger(previous.position) && previous.position >= 1 && previous.position <= 4 &&
+    Number.isFinite(previous.elapsed) && previous.elapsed > 0
   );
   const bestTime = race ? (validPreviousRace ? previous.elapsed : null) : previous;
   if (Number.isFinite(bestTime) && bestTime>0) {
