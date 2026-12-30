@@ -132,7 +132,7 @@ test('purchasing an upgrade from a corrupt array-shaped ownership map starts cle
   assert.equal(equipPart(state, 'handling', 'grip').ok, true);
 });
 
-import { handleGarageKeydown, restoreGarageFocus } from '../js/garage-ui.js';
+
 
 function keyEvent(key, options = {}) {
   return { key, shiftKey: Boolean(options.shiftKey), target: options.target ?? null,
