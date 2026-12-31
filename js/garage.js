@@ -13,6 +13,7 @@ const cars = s => Array.isArray(s?.ownedCars) ? s.ownedCars : [];
 // Legacy saves can contain arrays where the keyed ownership map is expected.
 // Treat those as corrupt rather than copying numeric array indices into the map.
 const parts = s => s?.ownedParts && typeof s.ownedParts === 'object' && !Array.isArray(s.ownedParts) ? s.ownedParts : {};
+const equippedParts = s => s?.equippedParts && typeof s.equippedParts === 'object' && !Array.isArray(s.equippedParts) ? s.equippedParts : {};
 const balance = s => Number.isFinite(s?.cash) && s.cash >= 0 ? s.cash : 0;
 
 function normalizeBuildMap(value, ownedCars, ownedParts) {
@@ -43,18 +44,18 @@ export function normalizeGarageSave(state) {
 
   const savedParts = parts(state);
   const ownedParts = {};
-  const equippedParts = {};
+  const normalizedEquippedParts = {};
   for (const category of Object.keys(PARTS)) {
     const allowed = PARTS[category];
     const owned = Array.isArray(savedParts[category])
       ? [...new Set(savedParts[category].filter(id => validId(id) && Object.hasOwn(allowed, id)))]
       : [];
     ownedParts[category] = owned;
-    const equipped = state.equippedParts?.[category];
-    if (owned.includes(equipped)) equippedParts[category] = equipped;
+    const equipped = equippedParts(state)[category];
+    if (owned.includes(equipped)) normalizedEquippedParts[category] = equipped;
   }
   state.ownedParts = ownedParts;
-  state.equippedParts = equippedParts;
+  state.equippedParts = normalizedEquippedParts;
   state.trialBuilds = normalizeBuildMap(state.trialBuilds, ownedCars, ownedParts);
   state.raceBuilds = normalizeBuildMap(state.raceBuilds, ownedCars, ownedParts);
   if (!Number.isFinite(state.cash) || state.cash < 0) state.cash = 0;
@@ -82,12 +83,12 @@ export function purchasePart(s,category,id) {
 export function equipPart(s,category,id) {
   if(!s||!validId(category)||!validId(id)||!Object.hasOwn(PARTS,category)||!Object.hasOwn(PARTS[category],id))return {ok:false,reason:'unknown-part'};
   if(!Array.isArray(parts(s)[category])||!parts(s)[category].includes(id))return {ok:false,reason:'not-owned'};
-  s.equippedParts={...(s.equippedParts??{}),[category]:id}; return {ok:true};
+  s.equippedParts={...equippedParts(s),[category]:id}; return {ok:true};
 }
 
 export function unequipPart(s,category) {
   if(!s||!validId(category)||!Object.hasOwn(PARTS,category))return {ok:false,reason:'unknown-part'};
-  const equipped={...(s.equippedParts??{})};
+  const equipped={...equippedParts(s)};
   delete equipped[category];
   s.equippedParts=equipped;
   return {ok:true};
@@ -104,7 +105,7 @@ export function applyVehicleConfiguration(car, save) {
   car.nitroRegenRate = profile.stats.nitroRegenRate;
   car.driftGrip = 0.48;
 
-  const equipped = save?.equippedParts ?? {};
+  const equipped = equippedParts(save);
   for (const category of Object.keys(PARTS)) {
     const id = equipped[category];
     if (!validId(id) || !Object.hasOwn(PARTS[category],id) || !Array.isArray(parts(save)[category]) || !parts(save)[category].includes(id)) continue;
@@ -123,7 +124,7 @@ export function captureVehicleBuild(save) {
   const selected = save?.equippedCar;
   const car = validId(selected) && Object.hasOwn(CARS, selected) && ownedCars.includes(selected)
     ? selected : 'starter';
-  const equipped = save?.equippedParts ?? {};
+  const equipped = equippedParts(save);
   const owned = parts(save);
   const installed = {};
   for (const category of Object.keys(PARTS)) {
