@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handleGarageKeydown, restoreGarageFocus } from '../js/garage-ui.js';
-import { purchaseCar, equipCar, purchasePart, equipPart, normalizeGarageSave, applyVehicleConfiguration, captureVehicleBuild } from '../js/garage.js';
+import { purchaseCar, equipCar, purchasePart, equipPart, unequipPart, normalizeGarageSave, applyVehicleConfiguration, captureVehicleBuild } from '../js/garage.js';
 
 const save = cash => ({ cash, ownedCars: ['starter'], equippedCar: 'starter', ownedParts: {}, equippedParts: {} });
 
@@ -197,4 +197,42 @@ test('garage reports when a requested focus target no longer exists', () => {
   const item = focusable('item', { dataset: { garageFocus: 'car:starter' } });
   assert.equal(restoreGarageFocus([item], 'car:removed'), false);
   assert.equal(item.focused, false);
+});
+
+
+test('unequipping one garage upgrade preserves ownership and other equipped categories', () => {
+  const state = save(250);
+  state.ownedParts = {
+    handling: ['grip'],
+    acceleration: ['launch'],
+    nitro: ['refill'],
+  };
+  state.equippedParts = {
+    handling: 'grip',
+    acceleration: 'launch',
+    nitro: 'refill',
+  };
+
+  const result = unequipPart(state, 'handling');
+
+  assert.deepEqual(result, { ok: true });
+  assert.deepEqual(state.equippedParts, {
+    acceleration: 'launch',
+    nitro: 'refill',
+  });
+  assert.deepEqual(state.ownedParts, {
+    handling: ['grip'],
+    acceleration: ['launch'],
+    nitro: ['refill'],
+  });
+  assert.equal(state.cash, 250);
+});
+
+test('unequipping an unknown garage category leaves the loadout untouched', () => {
+  const state = save(250);
+  state.equippedParts = { handling: 'grip', nitro: 'refill' };
+  const before = structuredClone(state);
+
+  assert.deepEqual(unequipPart(state, 'turbo'), { ok: false, reason: 'unknown-part' });
+  assert.deepEqual(state, before);
 });
