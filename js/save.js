@@ -92,16 +92,17 @@ export const Save = {
   },
 
   reset() {
+    // An older game version must never erase a save written by a newer one,
+    // even when the player explicitly requests a local reset.
+    if (this.readOnly) return false;
+
     const previousData = this.data;
-    const previousReadOnly = this.readOnly;
-    this.readOnly = false;
     this.data = structuredClone(DEFAULT);
     if (this.save()) return true;
 
     // A failed write must not leave the running session reset while the
     // browser still retains the old save. Keep both views consistent.
     this.data = previousData;
-    this.readOnly = previousReadOnly;
     return false;
   },
 };
