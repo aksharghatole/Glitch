@@ -246,3 +246,28 @@ test('a throwing localStorage property getter is treated as unavailable storage'
     else delete globalThis.localStorage;
   }
 });
+
+
+test('legacy save migration clamps corrupt audio volume and restores invalid audio mute settings', () => {
+  const legacy = {
+    cash: 900,
+    settings: { ctrlMode: 'joystick', audioVolume: 2.5, audioMuted: 'yes' },
+  };
+  withLocalStorage({ getItem: () => JSON.stringify(legacy), setItem() {} }, () => {
+    const loaded = Save.load();
+    assert.equal(Save.loadFailed, false);
+    assert.equal(loaded.cash, 900);
+    assert.equal(loaded.settings.ctrlMode, 'joystick');
+    assert.equal(loaded.settings.audioVolume, 1);
+    assert.equal(loaded.settings.audioMuted, false);
+  });
+});
+
+test('malformed legacy settings containers fall back to safe audio defaults', () => {
+  withLocalStorage({ getItem: () => JSON.stringify({ settings: ['invalid'] }), setItem() {} }, () => {
+    const loaded = Save.load();
+    assert.equal(Save.loadFailed, false);
+    assert.equal(loaded.settings.audioVolume, 0.5);
+    assert.equal(loaded.settings.audioMuted, false);
+  });
+});

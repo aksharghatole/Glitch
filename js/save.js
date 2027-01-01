@@ -35,11 +35,18 @@ function migrateSave(parsed, mode) {
 
   // Version 1 saves had no schemaVersion. Merge them over current defaults so
   // newly introduced fields are initialized without dropping existing progress.
+  const savedSettings = parsed.settings && typeof parsed.settings === 'object' && !Array.isArray(parsed.settings)
+    ? parsed.settings : {};
+  const audioVolume = Number.isFinite(savedSettings.audioVolume)
+    ? Math.max(0, Math.min(1, savedSettings.audioVolume)) : DEFAULT.settings.audioVolume;
+  const audioMuted = typeof savedSettings.audioMuted === 'boolean'
+    ? savedSettings.audioMuted : DEFAULT.settings.audioMuted;
+
   return normalizeGarageSave({
     ...structuredClone(DEFAULT),
     ...parsed,
     schemaVersion: SAVE_VERSION,
-    settings: { ...DEFAULT.settings, ctrlMode: mode, ...parsed.settings },
+    settings: { ...DEFAULT.settings, ctrlMode: mode, ...savedSettings, audioVolume, audioMuted },
   });
 }
 
