@@ -92,8 +92,16 @@ export const Save = {
   },
 
   reset() {
+    const previousData = this.data;
+    const previousReadOnly = this.readOnly;
     this.readOnly = false;
     this.data = structuredClone(DEFAULT);
-    return this.save();
+    if (this.save()) return true;
+
+    // A failed write must not leave the running session reset while the
+    // browser still retains the old save. Keep both views consistent.
+    this.data = previousData;
+    this.readOnly = previousReadOnly;
+    return false;
   },
 };
