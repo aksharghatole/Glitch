@@ -25,13 +25,30 @@ test('garage purchases survive reload without losing records or settings', () =>
   } finally { globalThis.localStorage = previous; }
 });
 
-test('reset reports storage failure instead of implying persistence', () => {
+test('failed reset preserves active progress and reports storage failure', () => {
   const previous = globalThis.localStorage;
+  Save.data = {
+    schemaVersion: 2,
+    cash: 800,
+    ownedCars: ['starter', 'nimble'],
+    equippedCar: 'nimble',
+    ownedParts: {},
+    equippedParts: {},
+  };
+  Save.readOnly = false;
+  Save.loadFailed = false;
   globalThis.localStorage = { setItem() { throw new Error('storage unavailable'); } };
   try {
     assert.equal(Save.reset(), false);
-    assert.equal(Save.data.cash, 0);
+    assert.equal(Save.data.cash, 800);
+    assert.deepEqual(Save.data.ownedCars, ['starter', 'nimble']);
+    assert.equal(Save.data.equippedCar, 'nimble');
+    assert.equal(Save.loadFailed, true);
+
     globalThis.localStorage = { setItem() {} };
     assert.equal(Save.reset(), true);
+    assert.equal(Save.data.cash, 0);
+    assert.deepEqual(Save.data.ownedCars, ['starter']);
+    assert.equal(Save.loadFailed, false);
   } finally { globalThis.localStorage = previous; }
 });
