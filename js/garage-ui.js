@@ -1,5 +1,9 @@
 import { CARS, PARTS, purchaseCar, equipCar, purchasePart, equipPart, unequipPart } from './garage.js';
 
+export function garageIsReadOnly(save) {
+  return Boolean(save?.readOnly);
+}
+
 export function handleGarageKeydown(event, focusable, close) {
   if (event.key === 'Escape') {
     event.preventDefault();
@@ -61,8 +65,9 @@ export function initGarage({ Save, UI, Input, saveProgress }) {
   }
 
   function render(message = '', focusKey = null) {
+    const readOnly = garageIsReadOnly(Save);
     cash.textContent = 'Cash: $' + Math.floor(Save.data.cash || 0);
-    status.textContent = message;
+    status.textContent = message || (readOnly ? 'This save was created by a newer game version. Garage changes are disabled until you open it in a compatible version.' : '');
     cars.replaceChildren();
     const equippedProfile = CARS[Save.data.equippedCar] ?? CARS.starter;
     for (const [id, profile] of Object.entries(CARS)) {
@@ -83,10 +88,11 @@ export function initGarage({ Save, UI, Input, saveProgress }) {
       const button = document.createElement('button');
       button.textContent = equipped ? 'EQUIPPED' : owned ? 'EQUIP' : 'BUY & EQUIP · $' + profile.price.toLocaleString('en-US');
       const shortfall = Math.max(0, Math.ceil(profile.price - (Save.data.cash || 0)));
-      button.disabled = equipped || (!owned && shortfall > 0);
+      button.disabled = readOnly || equipped || (!owned && shortfall > 0);
       if (!owned && shortfall > 0) button.textContent = 'NEED $' + shortfall.toLocaleString('en-US') + ' MORE';
       button.setAttribute('aria-label', profile.name + ': ' + button.textContent);
       button.addEventListener('click', () => {
+        if (garageIsReadOnly(Save)) { status.textContent = 'This save was created by a newer game version. Garage changes are disabled.'; return; }
         const result = owned ? equipCar(Save.data, id) : purchaseCar(Save.data, id);
         if (!result.ok) { status.textContent = result.reason === 'insufficient-cash' ? 'Not enough cash for that vehicle.' : 'That vehicle is unavailable.'; return; }
         if (!owned) equipCar(Save.data, id);
@@ -114,10 +120,11 @@ export function initGarage({ Save, UI, Input, saveProgress }) {
         const button = document.createElement('button');
         button.textContent = equipped ? 'UNEQUIP' : owned ? 'EQUIP' : 'BUY & EQUIP · $' + part.price.toLocaleString('en-US');
         const shortfall = Math.max(0, Math.ceil(part.price - (Save.data.cash || 0)));
-        button.disabled = !owned && shortfall > 0;
+        button.disabled = readOnly || (!owned && shortfall > 0);
         if (!owned && shortfall > 0) button.textContent = 'NEED $' + shortfall.toLocaleString('en-US') + ' MORE';
         button.setAttribute('aria-label', part.name + ' ' + category + ': ' + button.textContent);
         button.addEventListener('click', () => {
+          if (garageIsReadOnly(Save)) { status.textContent = 'This save was created by a newer game version. Garage changes are disabled.'; return; }
           const result = equipped ? unequipPart(Save.data, category) : owned ? equipPart(Save.data, category, id) : purchasePart(Save.data, category, id);
           if (!result.ok) { status.textContent = result.reason === 'insufficient-cash' ? 'Not enough cash for that upgrade.' : 'That upgrade is unavailable.'; return; }
           if (!owned) equipPart(Save.data, category, id);
