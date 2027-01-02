@@ -65,7 +65,7 @@ test('successful reset persists defaults and clears the previous save', () => {
   assert.equal(Save.data.cash, 0);
 });
 
-test('failed reset preserves read-only mode for a newer save', () => {
+test('older game versions cannot reset or overwrite a newer-version save', () => {
   const previous = { schemaVersion: 99, cash: 9000 };
   let writes = 0;
   Save.data = previous;
@@ -73,12 +73,12 @@ test('failed reset preserves read-only mode for a newer save', () => {
   Save.loadFailed = false;
 
   withLocalStorage({
-    setItem() { writes += 1; throw new Error('storage access denied'); },
+    setItem() { writes += 1; },
   }, () => {
     assert.equal(Save.reset(), false);
     assert.equal(Save.data, previous);
     assert.equal(Save.readOnly, true);
-    assert.equal(Save.loadFailed, true);
-    assert.equal(writes, 1);
+    assert.equal(Save.loadFailed, false);
+    assert.equal(writes, 0);
   });
 });
