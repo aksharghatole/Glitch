@@ -236,3 +236,11 @@ test('unequipping an unknown garage category leaves the loadout untouched', () =
   assert.deepEqual(unequipPart(state, 'turbo'), { ok: false, reason: 'unknown-part' });
   assert.deepEqual(state, before);
 });
+
+
+test('garage detects newer-version saves as read-only', async () => {
+  const { garageIsReadOnly } = await import('../js/garage-ui.js');
+  assert.equal(garageIsReadOnly({ readOnly: true }), true);
+  assert.equal(garageIsReadOnly({ readOnly: false }), false);
+  assert.equal(garageIsReadOnly(null), false);
+});
