@@ -73,6 +73,7 @@ test('race summaries require a valid earned placing and ignore corrupt previous 
 
 import { Save } from '../js/save.js';
 import { RACES, recordRace } from '../js/races.js';
+import { TRIALS, recordTrial } from '../js/activities.js';
 
 test('race result comparison uses the previous placing after a save reload', () => {
   const originalStorage = globalThis.localStorage;
@@ -183,4 +184,44 @@ test('race comparison leaves frozen result and legacy record inputs untouched', 
   assert.deepEqual(result, { success: true, elapsed: 39.5 });
   assert.deepEqual(earned, { reward: 150, personalBest: false, position: 2 });
   assert.equal(previous.elapsed, Infinity);
+});
+
+
+test('trial result comparison uses the previous personal best after a save reload', () => {
+  const originalStorage = globalThis.localStorage;
+  const storage = new Map();
+  globalThis.localStorage = {
+    getItem: key => storage.get(key) ?? null,
+    setItem: (key, value) => storage.set(key, value),
+  };
+
+  try {
+    Save.load();
+    const route = TRIALS[0];
+    Save.data.cash = 100;
+    const firstEarned = recordTrial(Save.data, route, { success: true, elapsed: 42.5 });
+    assert.equal(Save.data.cash, 100 + firstEarned.reward);
+    assert.equal(Save.save(), true);
+
+    Save.load();
+    const previous = Save.data.trialRecords[route.id];
+    const result = { success: true, elapsed: 39.25 };
+    const earned = recordTrial(Save.data, route, result);
+
+    assert.equal(
+      activitySummary(result, earned, previous),
+      '39.25s · +$' + earned.reward + ' · Previous best: 42.50s · 3.25s faster · NEW BEST'
+    );
+    assert.equal(Save.data.trialRecords[route.id], 39.25);
+    assert.equal(Save.save(), true);
+
+    Save.load();
+    assert.equal(Save.data.trialRecords[route.id], 39.25);
+    assert.equal(Save.data.cash, 100 + firstEarned.reward + earned.reward);
+  } finally {
+    if (originalStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = originalStorage;
+    Save.data = null;
+    Save.readOnly = false;
+  }
 });
